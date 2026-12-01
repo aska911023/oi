@@ -70,11 +70,6 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
     const maxQty = a.closed ? 0 : a.available; // number|null(null = 不限)
     return { available: !a.closed && (a.available === null || a.available > 0), maxQty, price: a.price };
   }
-  const setQty = (id: string, q: number) => {
-    const r = rooms.find((x) => x.id === id);
-    const mx = r && nightsList.length ? roomAvail(r).maxQty : null;
-    setPicked((p) => ({ ...p, [id]: Math.max(0, mx == null ? q : Math.min(q, mx)) }));
-  };
   const total = rooms.reduce((s, r) => s + (nightsList.length ? roomAvail(r).price : (Number(r.price) || 0) * nights) * (picked[r.id] || 0), 0);
   const deposit = Math.round(total * (depositPct || 0) / 100);
 
@@ -139,7 +134,7 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
     if (nights <= 0) { setErr("退房日需晚於入住日"); return; }
     if (!name.trim() || !phone.trim()) { setErr("請填寫姓名與電話"); return; }
     const roomsArr = Object.entries(picked).filter(([, q]) => q > 0).map(([room_type_id, qty]) => ({ room_type_id, qty }));
-    if (rooms.length > 0 && roomsArr.length === 0) { setErr("請選擇房型與數量"); return; }
+    if (rooms.length > 0 && roomsArr.length === 0) { setErr("請選擇一個房型 / 方案"); return; }
     lock.current = true; setBusy(true);
     const sb = createClient();
     const { data, error } = await sb.rpc("create_booking", {
@@ -235,26 +230,30 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
 
                   {rooms.length > 0 && (
                     <div style={{ marginTop: 14 }}>
-                      <label style={lbl}>選擇房型 / 數量</label>
+                      <label style={lbl}>選擇房型 <span style={{ fontWeight: 400, color: "var(--muted)" }}>· 一次選一間 / 一個方案</span></label>
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         {rooms.map((r) => {
                           const av = roomAvail(r); const sel = nightsList.length > 0; const full = sel && !av.available;
+                          const chosen = !!picked[r.id];
                           return (
-                          <div key={r.id} style={{ display: "flex", alignItems: "center", gap: 10, border: "1px solid var(--border)", borderRadius: 9, padding: "8px 10px", opacity: full ? 0.55 : 1 }}>
+                          <button type="button" key={r.id} disabled={full}
+                            onClick={() => setPicked(chosen ? {} : { [r.id]: 1 })}
+                            style={{
+                              display: "flex", alignItems: "center", gap: 10, textAlign: "left", width: "100%",
+                              border: chosen ? "2px solid var(--green)" : "1px solid var(--border)", borderRadius: 9,
+                              padding: chosen ? "7px 9px" : "8px 10px", background: chosen ? "var(--green-soft)" : "#fff",
+                              cursor: full ? "default" : "pointer", opacity: full ? 0.55 : 1,
+                            }}>
+                            <span style={{ width: 18, height: 18, borderRadius: "50%", border: "2px solid " + (chosen ? "var(--green)" : "var(--border)"), display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                              {chosen && <span style={{ width: 9, height: 9, borderRadius: "50%", background: "var(--green)" }} />}
+                            </span>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div style={{ fontWeight: 600, fontSize: 14 }}>{r.kind === "whole" ? "包棟 · " : ""}{r.name}
-                                {sel && (full ? <span style={{ color: "#c0392b", fontSize: 12, marginLeft: 6 }}>· 此日期不可訂</span>
-                                  : av.maxQty != null ? <span style={{ color: "var(--green)", fontSize: 12, marginLeft: 6 }}>· 剩 {av.maxQty} 間</span>
-                                  : <span style={{ color: "var(--green)", fontSize: 12, marginLeft: 6 }}>· 可訂</span>)}
+                                {sel && <span style={{ color: full ? "#c0392b" : "var(--green)", fontSize: 12, marginLeft: 6 }}>· {full ? "此日期不可訂" : "可訂"}</span>}
                               </div>
                               {Number(r.price) > 0 && <div style={{ fontSize: 12.5, color: "var(--muted)" }}>NT$ {Number(r.price).toLocaleString()} / 晚{sel && av.price > 0 ? ` · ${nights} 晚 NT$ ${av.price.toLocaleString()}` : ""}</div>}
                             </div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <button type="button" className="btn btn-ghost btn-sm" disabled={full} onClick={() => setQty(r.id, (picked[r.id] || 0) - 1)}>−</button>
-                              <span style={{ minWidth: 20, textAlign: "center", fontWeight: 600 }}>{picked[r.id] || 0}</span>
-                              <button type="button" className="btn btn-ghost btn-sm" disabled={full || (av.maxQty != null && (picked[r.id] || 0) >= av.maxQty)} onClick={() => setQty(r.id, (picked[r.id] || 0) + 1)}>＋</button>
-                            </div>
-                          </div>
+                          </button>
                         );})}
                       </div>
                     </div>
