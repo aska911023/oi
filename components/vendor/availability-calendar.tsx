@@ -64,11 +64,9 @@ export default function AvailabilityCalendar({ rooms, bookings, ownerId }:
       const cur = ex[date];
       const inv = cur?.inventory ?? null, pr = cur?.price_override ?? null, nt = cur?.note ?? "";
       if (action === "close") {
-        ups.push({ room_type_id: roomId, date, inventory: inv, closed: true, price_override: pr, note: nt });
-      } else if (inv == null && pr == null && !nt) {
-        dels.push(date); // 開放後全預設 → 刪列
+        dels.push(date); // 關房 = 刪列(回「預設關房」,沒有列就是不開放)
       } else {
-        ups.push({ room_type_id: roomId, date, inventory: inv, closed: false, price_override: pr, note: nt });
+        ups.push({ room_type_id: roomId, date, inventory: inv, closed: false, price_override: pr, note: nt }); // 開放 = 建 closed=false 的列,這天才可被線上訂
       }
     }
     if (ups.length) await sb.from("room_availability").upsert(ups, { onConflict: "room_type_id,date" });
@@ -138,9 +136,9 @@ export default function AvailabilityCalendar({ rooms, bookings, ownerId }:
         <input type="date" value={bStart} onChange={(e) => setBStart(e.target.value)} />
         <span style={{ color: "var(--muted,#808b83)" }}>→</span>
         <input type="date" value={bEnd} onChange={(e) => setBEnd(e.target.value)} />
-        <button className="btn btn-ghost btn-sm" disabled={bBusy} onClick={() => applyRange("close")}>整段關房</button>
         <button className="btn btn-ghost btn-sm" disabled={bBusy} onClick={() => applyRange("open")}>整段開放</button>
-        <span style={{ color: "var(--muted,#808b83)", fontSize: 12 }}>(保留既有庫存/價格覆寫,只改關房狀態)</span>
+        <button className="btn btn-ghost btn-sm" disabled={bBusy} onClick={() => applyRange("close")}>整段關房</button>
+        <span style={{ color: "var(--muted,#808b83)", fontSize: 12 }}>(整段開放=這些日期可被線上訂;整段關房=收回開放)</span>
       </div>
 
       <div style={{ border: cellBorder, borderRadius: 10, overflow: "hidden", opacity: loading ? 0.6 : 1 }}>
@@ -151,32 +149,32 @@ export default function AvailabilityCalendar({ rooms, bookings, ownerId }:
             const day = i + 1;
             const date = ymd(y, m, day);
             const o = avail[date];
-            const closed = !!o?.closed;
-            const rem = remainOf(date);
-            const full = rem != null && rem <= 0;
-            const overridden = o && (o.price_override != null || o.inventory != null);
+            const open = !!o && !o.closed; // 預設關房:要有 closed=false 的列才算開放
+            const rem = open ? remainOf(date) : null;
+            const full = open && rem != null && rem <= 0;
+            const overridden = open && (o.price_override != null || o.inventory != null);
             return (
               <div key={date} onClick={() => setEdit({ date })} title="點擊編輯"
                 style={{
                   borderRight: cellBorder, borderBottom: cellBorder, minHeight: 66, padding: "4px 6px",
                   display: "flex", flexDirection: "column", gap: 2, cursor: "pointer", fontSize: 11,
-                  background: closed ? "var(--accent-red-dim,#f6ddd9)" : full ? "var(--bg-secondary,#eef1ea)" : "transparent",
+                  background: !open ? "var(--bg-secondary,#eef1ea)" : full ? "var(--accent-red-dim,#f6ddd9)" : "transparent",
                 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span style={{ color: "var(--muted,#808b83)", fontWeight: 700 }}>{day}</span>
-                  {overridden && !closed && <span title="已覆寫" style={{ color: "var(--accent-cyan,#1d6a56)", fontSize: 10 }}>●</span>}
+                  {overridden && <span title="已覆寫庫存/價" style={{ color: "var(--accent-cyan,#1d6a56)", fontSize: 10 }}>●</span>}
                 </div>
-                <span style={{ fontWeight: 800, fontSize: 12, color: closed ? "var(--accent-red,#c0564f)" : full ? "var(--muted,#808b83)" : "var(--accent-green,#2f8a58)" }}>
-                  {closed ? "關房" : rem == null ? "—" : `餘 ${rem}`}
+                <span style={{ fontWeight: 800, fontSize: 12, color: !open ? "var(--muted,#808b83)" : full ? "var(--accent-red,#c0564f)" : "var(--accent-green,#2f8a58)" }}>
+                  {!open ? "未開放" : full ? "已滿" : rem == null ? "開放" : `餘 ${rem}`}
                 </span>
-                <span style={{ color: "var(--text-secondary,#47554e)", fontFamily: "var(--mono,monospace)", fontSize: 10 }}>{closed ? "" : money(effPrice(date))}</span>
+                <span style={{ color: "var(--text-secondary,#47554e)", fontFamily: "var(--mono,monospace)", fontSize: 10 }}>{open ? money(effPrice(date)) : ""}</span>
               </div>
             );
           })}
         </div>
       </div>
       <p style={{ fontSize: 12.5, color: "var(--muted,#808b83)", marginTop: 8 }}>
-        綠「餘 N」=剩餘可售(總間數−已佔用);紅=關房;青點=當日已覆寫庫存/價。價格預設週五六吃假日價、其餘平日價,可逐日覆寫。點格子編輯。
+        <b>所有日期預設「未開放」</b>,不會被線上訂。用「整段開放」把想線上賣的日期打開(或點單格設定)。灰「未開放」=不可訂;綠「餘 N / 開放」=可售;紅「已滿」=額滿;青點=已覆寫庫存/價。價格預設週五六假日價、其餘平日價。
       </p>
 
       {edit && room && <CellEditor room={room} date={edit.date} row={avail[edit.date]} basePrice={basePrice(edit.date)} ownerId={ownerId}
@@ -189,25 +187,23 @@ export default function AvailabilityCalendar({ rooms, bookings, ownerId }:
 function CellEditor({ room, date, row, basePrice, onClose, onSaved }: {
   room: Room; date: string; row?: AvailRow; basePrice: number; ownerId: string; onClose: () => void; onSaved: () => void;
 }) {
-  const [closed, setClosed] = useState(!!row?.closed);
+  const [opened, setOpened] = useState(!!row && !row.closed); // 預設關房:要開放才建列
   const [inv, setInv] = useState<string>(row?.inventory != null ? String(row.inventory) : "");
   const [price, setPrice] = useState<string>(row?.price_override != null ? String(row.price_override) : "");
   const [note, setNote] = useState(row?.note || "");
   const [busy, setBusy] = useState(false);
 
-  const isDefault = !closed && inv === "" && price === "" && !note.trim();
-
   async function save() {
     setBusy(true);
     const sb = createClient();
-    if (isDefault) {
-      // 全預設 → 刪掉覆寫列(保持 sparse)
+    if (!opened) {
+      // 關房 = 刪列(回「預設關房」,這天不開放線上訂)
       await sb.from("room_availability").delete().eq("room_type_id", room.id).eq("date", date);
     } else {
       await sb.from("room_availability").upsert({
         room_type_id: room.id, date,
         inventory: inv === "" ? null : Number(inv),
-        closed, price_override: price === "" ? null : Number(price),
+        closed: false, price_override: price === "" ? null : Number(price),
         note: note.trim(), updated_at: new Date().toISOString(),
       }, { onConflict: "room_type_id,date" });
     }
@@ -220,15 +216,17 @@ function CellEditor({ room, date, row, basePrice, onClose, onSaved }: {
       <div className="overlay" onClick={onClose} />
       <div className="editor" role="dialog" aria-modal="true" style={{ maxWidth: 420 }}>
         <h2 style={{ fontSize: 18 }}>{date} · {room.name}</h2>
-        <label className="check" style={{ marginTop: 6 }}><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> 關房(不可售,維修/自住/客滿)</label>
-        {!closed && (
+        <label className="check" style={{ marginTop: 6 }}><input type="checkbox" checked={opened} onChange={(e) => setOpened(e.target.checked)} /> 開放此日線上訂房</label>
+        {opened ? (
           <div className="form-grid" style={{ marginTop: 12 }}>
             <div><label>當日可售間數</label><input type="number" value={inv} placeholder={`預設 ${room.rooms_total ?? "不限"}`} onChange={(e) => setInv(e.target.value)} /></div>
             <div><label>當日房價</label><input type="number" value={price} placeholder={`預設 ${money(basePrice)}`} onChange={(e) => setPrice(e.target.value)} /></div>
-            <div className="wide"><label>備註</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="關房原因 / 特殊說明" /></div>
+            <div className="wide"><label>備註</label><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="特殊說明(選填)" /></div>
           </div>
+        ) : (
+          <p style={{ fontSize: 13, color: "var(--muted,#808b83)", marginTop: 10 }}>未開放 = 這天不會出現在房客的可訂日曆(預設狀態,也不會被訂)。</p>
         )}
-        <p style={{ fontSize: 12.5, color: "var(--muted,#808b83)", marginTop: 10 }}>留空 = 用預設(總間數 / 依星期的價格)。清空全部並儲存即恢復預設。</p>
+        <p style={{ fontSize: 12.5, color: "var(--muted,#808b83)", marginTop: 10 }}>勾選並儲存即開放;取消勾選即恢復未開放。間數/房價留空 = 用預設(總間數 / 依星期價格)。</p>
         <div className="editor-actions">
           <button className="btn btn-ghost" onClick={onClose}>取消</button>
           <button className="btn btn-primary" disabled={busy} onClick={save}>{busy ? "儲存中…" : "儲存"}</button>

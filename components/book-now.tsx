@@ -221,6 +221,12 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
                     </div>
                   </div>
                   {ci && <p style={{ fontSize: 13.5, marginTop: 8, color: "var(--text-2)" }}>入住 <b>{ci}</b>{co ? <> → 退房 <b>{co}</b> · 共 {nights} 晚</> : <span style={{ color: "var(--muted)" }}> · 再點一天選退房日</span>}</p>}
+                  {(() => {
+                    const prefix = `${calY}-${pad(calM + 1)}-`;
+                    const keys = Object.keys(cal).filter((k) => k.startsWith(prefix));
+                    if (keys.length && !keys.some((k) => cal[k].open)) return <p style={{ fontSize: 12.5, color: "var(--muted)", marginTop: 8 }}>此月民宿尚未開放可訂日期,可切換其他月份,或用上方「官方 LINE / 私訊民宿」詢問。</p>;
+                    return null;
+                  })()}
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
                     <div><label style={lbl}>大人</label><input style={field} type="number" min={1} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} /></div>
