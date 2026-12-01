@@ -7,6 +7,9 @@ import type { RoomType } from "@/lib/types";
 
 interface AvailInfo { available: number | null; closed: boolean; price: number }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+const WD = ["日", "一", "二", "三", "四", "五", "六"];
+
 // 消費者線上訂房:登入牆 → 表單 → create_booking RPC → 顯示訂單編號 + 確認訊息(booking_note)。
 // 偶宿不經手金流,款項由房客直接匯給民宿。
 export default function BookNow({ stayId, stayName, rooms, bookingNote, depositPct }: {
@@ -26,6 +29,9 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [avail, setAvail] = useState<Record<string, AvailInfo>>({});
+  const [calY, setCalY] = useState(() => new Date().getFullYear());
+  const [calM, setCalM] = useState(() => new Date().getMonth()); // 0-11
+  const [cal, setCal] = useState<Record<string, { open: boolean; price: number | null }>>({}); // 每日房況:哪天有房、最低價
   const lock = useRef(false); // 防連點兩下重複建單(用 ref,state 非同步擋不住)
 
   const today = new Date().toLocaleDateString("en-CA"); // 本地時區 YYYY-MM-DD(避免 UTC 差一天)
@@ -71,6 +77,46 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
   };
   const total = rooms.reduce((s, r) => s + (nightsList.length ? roomAvail(r).price : (Number(r.price) || 0) * nights) * (picked[r.id] || 0), 0);
   const deposit = Math.round(total * (depositPct || 0) / 100);
+
+  // 開窗 / 切月 → 撈該月每日房況(哪幾天有房、最低價),讓消費者直接看、直接點,不用先盲選日期
+  useEffect(() => {
+    if (!open || rooms.length === 0) return;
+    const last = new Date(calY, calM + 1, 0).getDate();
+    const from = `${calY}-${pad(calM + 1)}-01`;
+    const to = `${calY}-${pad(calM + 1)}-${pad(last)}`;
+    let alive = true;
+    createClient().rpc("stay_day_availability", { p_stay_id: stayId, p_from: from, p_to: to }).then(({ data }) => {
+      if (!alive) return;
+      setCal((prev) => {
+        const next = { ...prev };
+        for (const r of (data as { d: string; open: boolean; price: number | null }[]) || []) next[r.d] = { open: r.open, price: r.price };
+        return next;
+      });
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, calY, calM]);
+
+  // 點某天:選入住 → 再選退房;整段每晚都要可訂
+  function pickDay(dateStr: string) {
+    if (dateStr < today) return;
+    const info = cal[dateStr];
+    if (info && info.open === false) return; // 不可訂的日期不給點
+    setErr(null);
+    if (!ci || (ci && co)) { setCi(dateStr); setCo(""); return; } // 重新開始選
+    if (dateStr > ci) {
+      const dd = new Date(ci + "T00:00:00"); const end = new Date(dateStr + "T00:00:00");
+      while (dd < end) { const k = dd.toLocaleDateString("en-CA"); if (cal[k] && cal[k].open === false) { setErr("所選期間內有不可訂的日期,請重新選擇"); return; } dd.setDate(dd.getDate() + 1); }
+      setCo(dateStr);
+    } else { setCi(dateStr); setCo(""); }
+  }
+
+  const nowY = new Date().getFullYear(), nowM = new Date().getMonth();
+  const atCurMonth = calY === nowY && calM === nowM;
+  const prevMonth = () => { if (atCurMonth) return; if (calM === 0) { setCalY(calY - 1); setCalM(11); } else setCalM(calM - 1); };
+  const nextMonth = () => { if (calM === 11) { setCalY(calY + 1); setCalM(0); } else setCalM(calM + 1); };
+  const firstDow = new Date(calY, calM, 1).getDay();
+  const daysInMonth = new Date(calY, calM + 1, 0).getDate();
 
   async function openForm() {
     const sb = createClient();
@@ -137,13 +183,49 @@ export default function BookNow({ stayId, stayName, rooms, bookingNote, depositP
                 <>
                   <h2 className="serif" style={{ marginBottom: 4 }}>線上訂房</h2>
                   <p style={{ color: "var(--text-2)", fontSize: 14, marginBottom: 16 }}>{stayName}</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                    <div><label style={lbl}>入住日</label><input style={field} type="date" min={today} value={ci} onChange={(e) => setCi(e.target.value)} /></div>
-                    <div><label style={lbl}>退房日</label><input style={field} type="date" min={ci || today} value={co} onChange={(e) => setCo(e.target.value)} /></div>
+                  <label style={lbl}>選擇日期 <span style={{ fontWeight: 400, color: "var(--muted)" }}>· 綠色=有房,點入住日再點退房日</span></label>
+                  <div style={{ border: "1px solid var(--border)", borderRadius: 12, overflow: "hidden" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "7px 10px", borderBottom: "1px solid var(--border)" }}>
+                      <button type="button" onClick={prevMonth} disabled={atCurMonth} style={{ border: "none", background: "none", fontSize: 20, lineHeight: 1, cursor: atCurMonth ? "default" : "pointer", color: atCurMonth ? "var(--border)" : "var(--text-2)", padding: "0 8px" }}>‹</button>
+                      <b style={{ fontVariantNumeric: "tabular-nums", fontSize: 15 }}>{calY} 年 {calM + 1} 月</b>
+                      <button type="button" onClick={nextMonth} style={{ border: "none", background: "none", fontSize: 20, lineHeight: 1, cursor: "pointer", color: "var(--text-2)", padding: "0 8px" }}>›</button>
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                      {WD.map((w, i) => <div key={w} style={{ textAlign: "center", fontSize: 11, color: i === 0 || i === 6 ? "#c0564f" : "var(--muted)", padding: "6px 0", fontWeight: 700 }}>{w}</div>)}
+                      {Array.from({ length: firstDow }).map((_, i) => <div key={"b" + i} />)}
+                      {Array.from({ length: daysInMonth }).map((_, i) => {
+                        const day = i + 1;
+                        const dateStr = `${calY}-${pad(calM + 1)}-${pad(day)}`;
+                        const info = cal[dateStr];
+                        const past = dateStr < today;
+                        const closed = !past && !!info && info.open === false;
+                        const openDay = !past && (!info || info.open);
+                        const sel = dateStr === ci || dateStr === co;
+                        const inRange = !!(ci && co && dateStr > ci && dateStr < co);
+                        return (
+                          <button type="button" key={dateStr} disabled={past || closed} onClick={() => pickDay(dateStr)}
+                            style={{
+                              border: "none", borderTop: "1px solid var(--border)",
+                              background: sel ? "var(--green)" : inRange ? "var(--green-soft)" : "transparent",
+                              color: sel ? "#fff" : (past || closed) ? "var(--muted)" : "var(--text)",
+                              padding: "6px 0 4px", minHeight: 46, cursor: (past || closed) ? "default" : "pointer",
+                              display: "flex", flexDirection: "column", alignItems: "center", gap: 1,
+                              textDecoration: closed ? "line-through" : "none", opacity: past ? 0.45 : 1,
+                            }}>
+                            <span style={{ fontSize: 13, fontWeight: 600 }}>{day}</span>
+                            {openDay && info?.price != null && !sel && <span style={{ fontSize: 9, color: "var(--green)" }}>{info.price.toLocaleString()}</span>}
+                            {closed && <span style={{ fontSize: 9 }}>滿</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  {ci && <p style={{ fontSize: 13.5, marginTop: 8, color: "var(--text-2)" }}>入住 <b>{ci}</b>{co ? <> → 退房 <b>{co}</b> · 共 {nights} 晚</> : <span style={{ color: "var(--muted)" }}> · 再點一天選退房日</span>}</p>}
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
                     <div><label style={lbl}>大人</label><input style={field} type="number" min={1} value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} /></div>
                     <div><label style={lbl}>小孩</label><input style={field} type="number" min={0} value={children} onChange={(e) => setChildren(Math.max(0, Number(e.target.value)))} /></div>
                   </div>
-                  {nights > 0 && <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>共 {nights} 晚</p>}
 
                   {rooms.length > 0 && (
                     <div style={{ marginTop: 14 }}>

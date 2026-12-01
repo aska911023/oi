@@ -8,6 +8,7 @@ interface Msg { id: string; conv_id: string; sender_id: string; body: string; cr
 // 單一對話視窗:增量輪詢(只抓比上次新的訊息,沒新的就不重繪)+ 標記已讀 + 送訊息。
 export default function ChatPanel({ convId, meId, height = 440 }: { convId: string; meId: string; height?: number }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [peerName, setPeerName] = useState(""); // 對方顯示名(房客看到民宿名、業者看到房客使用者名)
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -34,6 +35,8 @@ export default function ChatPanel({ convId, meId, height = 440 }: { convId: stri
     setMsgs([]);
     let alive = true;
     const sb = createClient();
+    setPeerName("");
+    sb.rpc("conversation_peer", { p_conv_id: convId }).then(({ data }) => { if (alive && data) setPeerName((data as { peer_name?: string }).peer_name || ""); });
     (async () => {
       const { data } = await sb.from("messages").select("*").eq("conv_id", convId).order("created_at");
       if (!alive) return;
@@ -72,10 +75,12 @@ export default function ChatPanel({ convId, meId, height = 440 }: { convId: stri
     <div style={{ display: "flex", flexDirection: "column", height }}>
       <div ref={boxRef} style={{ flex: 1, overflowY: "auto", padding: "6px 2px", display: "flex", flexDirection: "column", gap: 8 }}>
         {msgs.length === 0 && <p style={{ color: "var(--muted)", fontSize: 14, textAlign: "center", marginTop: 24 }}>還沒有訊息,傳第一句打個招呼吧 👋</p>}
-        {msgs.map((m) => {
+        {msgs.map((m, i) => {
           const mine = m.sender_id === meId;
+          const showName = !mine && peerName && (i === 0 || msgs[i - 1].sender_id !== m.sender_id);
           return (
             <div key={m.id} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "80%" }}>
+              {showName && <div style={{ fontSize: 11.5, color: "var(--muted)", margin: "2px 0 3px 4px" }}>{peerName}</div>}
               <div style={{ background: mine ? "var(--green)" : "var(--green-soft)", color: mine ? "#fff" : "var(--text)", padding: "8px 12px", borderRadius: 14, fontSize: 14.5, whiteSpace: "pre-wrap", wordBreak: "break-word", lineHeight: 1.5 }}>{m.body}</div>
             </div>
           );
