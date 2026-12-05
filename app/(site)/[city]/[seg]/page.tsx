@@ -10,7 +10,7 @@ import TripCard from "@/components/trip-card";
 import CitySeoLinks from "@/components/city-seo-links";
 import type { PoiKind } from "@/lib/types";
 
-export const revalidate = 3600; // ISR:城市分類列表頁進 CDN
+export const revalidate = 86400; // ISR:城市分類列表頁進 CDN
 
 export function generateStaticParams() {
   return CITIES.flatMap((c) => SECTIONS.map((s) => ({ city: c, seg: s.seg })));

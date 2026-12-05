@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import EventsExplore, { type EventItem } from "@/components/events-explore";
 import type { Metadata } from "next";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = {
   title: "活動專頁 | 偶宿 O!",
   description: "宜蘭、花蓮、北海岸的市集、手作體驗、展覽與季節活動——找個週末出門走走,住進好風景。",

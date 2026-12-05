@@ -5,7 +5,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { decodeParam } from "@/lib/slug";
 import StayDetail from "@/components/stay-detail";
 
-export const revalidate = 3600; // ISR:民宿詳情進 CDN(爬蟲/分享命中快取);後台改資料最多 5 分鐘生效
+export const revalidate = 86400; // ISR:民宿詳情進 CDN(爬蟲/分享命中快取);後台改資料最多 5 分鐘生效
 
 export async function generateStaticParams() {
   try {

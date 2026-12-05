@@ -3,7 +3,7 @@ import PlacesExplore from "@/components/places-explore";
 import { getPlaceInitial } from "@/lib/places";
 import { POI_KINDS, type PoiKind } from "@/lib/types";
 
-export const revalidate = 3600; // ISR
+export const revalidate = 86400; // ISR
 
 export function generateStaticParams() {
   return POI_KINDS.map((k) => ({ kind: k.slug }));

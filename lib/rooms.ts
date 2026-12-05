@@ -18,7 +18,7 @@ export function getRoomsByRegion(region: string, category?: string) {
       "search_rooms:" + region + (category ? ":" + category : ""),
     );
     return { rooms: (data.rows || []) as RoomCard[], total: data.total ?? 0 };
-  }, ["rooms-by-region", region, category || ""], { tags: ["stays"], revalidate: 3600 })();
+  }, ["rooms-by-region", region, category || ""], { tags: ["stays"], revalidate: 86400 })();
 }
 
 // 主題(風格)設定:URL 參數 = 分類值(精準對 search_rooms 的 p_category),name = 標題用詞。
@@ -59,4 +59,4 @@ export const getRoomsInitial = unstable_cache(async (): Promise<{ rooms: RoomCar
     categories = Array.from(new Set((rg || []).map((r: { category: string }) => r.category))).filter(Boolean) as string[];
   }
   return { rooms: (data.rows || []) as RoomCard[], total, regions, categories };
-}, ["rooms-initial"], { tags: ["stays"], revalidate: 3600 });
+}, ["rooms-initial"], { tags: ["stays"], revalidate: 86400 });
