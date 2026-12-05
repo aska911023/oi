@@ -26,7 +26,7 @@ async function _placeInitial(kind: PoiKind) {
 }
 
 export function getPlaceInitial(kind: PoiKind) {
-  return unstable_cache(() => _placeInitial(kind), ["place-initial", kind], { tags: ["pois"], revalidate: 120 })();
+  return unstable_cache(() => _placeInitial(kind), ["place-initial", kind], { tags: ["pois"], revalidate: 3600 })();
 }
 
 // 給行程規劃器用:某分類全部已發布(名稱/地區用)

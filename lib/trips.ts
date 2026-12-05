@@ -11,4 +11,4 @@ export const getTripsInitial = unstable_cache(async (): Promise<{ trips: Trip[];
   // 失敗重試、失敗不快取空值(見 lib/retry.ts)
   const { data } = await sbRetry<{ total?: number; rows?: Trip[] }>(() => sb.rpc("search_trips", { lim: 24, off: 0 }), "search_trips");
   return { trips: (data.rows || []) as Trip[], total: data.total ?? 0 };
-}, ["trips-initial"], { tags: ["trips"], revalidate: 120 });
+}, ["trips-initial"], { tags: ["trips"], revalidate: 3600 });

@@ -11,4 +11,4 @@ export const getStations = unstable_cache(async (): Promise<Station[]> => {
   // 失敗重試、失敗不快取空值(原本 catch 回空會被快取卡 1 小時)
   const { data } = await sbRetry<Station[]>(() => sb.from("stations").select("*").order("sort"), "stations");
   return data;
-}, ["stations"], { tags: ["stations"], revalidate: 3600 });
+}, ["stations"], { tags: ["stations"], revalidate: 86400 });

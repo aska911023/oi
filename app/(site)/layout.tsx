@@ -17,7 +17,7 @@ import { POI_KINDS } from "@/lib/types";
 
 // 殼層不再查 auth(登入狀態改由 header 的 client 島顯示),整個 (site) 子樹才能進 CDN(ISR)。
 // getSiteSettings 走 unstable_cache,殼層可靜態化;內容頁各自設 revalidate。
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // 共用外殼:header / 主題 / footer 常駐,導航時只換 children
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {

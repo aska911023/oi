@@ -11,7 +11,7 @@ import PlaceDetail from "@/components/place-detail";
 import CitySeoLinks from "@/components/city-seo-links";
 import type { PoiKind, Stay, Place } from "@/lib/types";
 
-export const revalidate = 300; // ISR:民宿/景點詳情頁(SEO 大宗)進 CDN;後台改資料最多 5 分鐘生效
+export const revalidate = 3600; // ISR:民宿/景點詳情頁(SEO 大宗)進 CDN;後台改資料最多 5 分鐘生效
 
 // 預產所有已發布的民宿/景點/美食/停車詳情頁(主題長尾頁靠 dynamicParams 首訪時即時產生並快取)。
 // build 時抓 DB 失敗則回空陣列,頁面改為首訪即時產生,不讓 build 失敗。

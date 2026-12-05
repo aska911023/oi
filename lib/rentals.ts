@@ -29,4 +29,4 @@ export const getRentalsInitial = unstable_cache(async (): Promise<{ shops: Renta
     regions = Array.from(new Set((rg || []).map((r: { region: string }) => r.region)));
   }
   return { shops: (data.rows || []) as RentalShop[], total, regions };
-}, ["rentals-initial"], { tags: ["rentals"], revalidate: 120 });
+}, ["rentals-initial"], { tags: ["rentals"], revalidate: 3600 });

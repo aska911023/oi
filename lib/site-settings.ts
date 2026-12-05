@@ -71,4 +71,4 @@ export const getSiteSettings = unstable_cache(async function getSiteSettings(): 
     }
   } catch {}
   return DEFAULT_SETTINGS;
-}, ["site-settings"], { tags: ["settings"], revalidate: 300 });
+}, ["site-settings"], { tags: ["settings"], revalidate: 3600 });
