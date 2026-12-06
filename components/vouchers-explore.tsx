@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { imgUrl } from "@/lib/img";
 import EventTabs from "@/components/event-tabs";
 import VoucherClaimButton from "@/components/voucher-claim-button";
@@ -13,6 +14,20 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
   const regions = useMemo(() => Array.from(new Set(vouchers.map((v) => v.region).filter(Boolean))) as string[], [vouchers]);
   const [region, setRegion] = useState("");
   const list = region ? vouchers.filter((v) => v.region === region) : vouchers;
+
+  // 撈目前使用者已領過的券 → 前台直接顯示「已領取」(不再顯示可按的領取鈕)
+  const [claimedIds, setClaimedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const sb = createClient();
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.user) return;
+      const { data } = await sb.from("voucher_claims").select("voucher_id").eq("user_id", session.user.id);
+      if (alive && data) setClaimedIds(new Set((data as { voucher_id: string }[]).map((r) => r.voucher_id)));
+    })();
+    return () => { alive = false; };
+  }, []);
 
   return (
     <main className="shell" style={{ paddingTop: 92, paddingBottom: 60 }}>
@@ -50,7 +65,7 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
                     ? <b style={{ color: "#c0392b" }}> · 本檔已領完</b>
                     : <span> · 剩 {v.total_limit - (v.claimed ?? 0)} 張</span>)}
                 </div>
-                <div style={{ marginTop: "auto", paddingTop: 8 }}><VoucherClaimButton voucherId={v.id} soldout={soldout} /></div>
+                <div style={{ marginTop: "auto", paddingTop: 8 }}><VoucherClaimButton voucherId={v.id} soldout={soldout} claimed={claimedIds.has(v.id)} /></div>
               </div>
             </div>
           ); })}
