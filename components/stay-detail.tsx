@@ -51,7 +51,14 @@ export default async function StayDetail({ stay: s }: { stay: Stay }) {
   type NB = { id: string; name: string; slug?: string };
   const { data: nbRaw } = await sb.rpc("nearby_pois", { p_region: s.region, p_lat: s.lat ?? null, p_lng: s.lng ?? null, p_exclude: s.id });
   const nb = (nbRaw || {}) as { attractions?: NB[]; restaurants?: NB[]; parking?: NB[]; rentals?: NB[]; happenings?: NB[] };
+  // 一宿一圈:周邊票券好康(同縣市、仍在領券期間)
+  const nbToday = new Date().toLocaleDateString("en-CA");
+  const { data: nbVData } = await sb.from("vouchers").select("id,title,store_name")
+    .eq("published", true).eq("approved", true).eq("region", s.region)
+    .or(`claim_to.is.null,claim_to.gte.${nbToday}`).order("created_at", { ascending: false }).limit(6);
+  const nbVouchers = (nbVData || []) as { id: string; title: string; store_name: string }[];
   const nearby: { label: string; more: string; items: { id: string; name: string; href: string }[] }[] = [
+    { label: "周邊好康 🎟️", more: `/vouchers`, items: nbVouchers.map((v) => ({ id: v.id, name: `${v.title} · ${v.store_name}`, href: `/vouchers` })) },
     { label: "附近活動", more: `/events`, items: (nb.happenings || []).map((x) => ({ id: x.id, name: x.name, href: `/events/${enc(x.slug || x.id)}` })) },
     { label: "附近景點", more: `/${enc(s.region)}/attractions`, items: (nb.attractions || []).map((x) => ({ id: x.id, name: x.name, href: `/${enc(s.region)}/attraction/${enc(x.slug || x.id)}` })) },
     { label: "附近美食", more: `/${enc(s.region)}/restaurants`, items: (nb.restaurants || []).map((x) => ({ id: x.id, name: x.name, href: `/${enc(s.region)}/restaurant/${enc(x.slug || x.id)}` })) },
@@ -191,7 +198,7 @@ export default async function StayDetail({ stay: s }: { stay: Stay }) {
 
         {nearby.length > 0 && (
           <div className="shop-block">
-            <h2 className="serif shop-h">附近推薦</h2>
+            <h2 className="serif shop-h">一宿一圈 <span style={{ fontSize: 13, fontWeight: 400, color: "var(--muted)" }}>· 住這裡,周邊這一圈</span></h2>
             {nearby.map((g) => (
               <div className="nearby-group" key={g.label}>
                 <div className="nearby-head"><span>{g.label}</span><Link className="lnk" href={g.more}>更多 →</Link></div>

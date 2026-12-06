@@ -54,6 +54,8 @@ export default async function Account() {
         <div className="account-actions">
           {bookingLive && <Link href="/me/bookings" className="btn btn-primary">我的訂房</Link>}
           <Link href="/me/trips" className={bookingLive ? "btn btn-ghost" : "btn btn-primary"}>我的行程</Link>
+          <Link href="/me/vouchers" className="btn btn-ghost">我的票券</Link>
+          <Link href="/me/saved" className="btn btn-ghost">我的收藏</Link>
           <span className="signout-right"><SignOutButton /></span>
         </div>
       </div>

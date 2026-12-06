@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import EventsExplore, { type EventItem } from "@/components/events-explore";
+import EventTabs from "@/components/event-tabs";
 import type { Metadata } from "next";
 
 export const revalidate = 86400;
@@ -25,6 +26,7 @@ export default async function EventsPage() {
 
   return (
     <main className="shell" style={{ paddingTop: 100, paddingBottom: 60 }}>
+      <EventTabs />
       <div className="plan-head">
         <h1 className="serif">活動專頁</h1>
         <p>市集、手作、展覽、季節活動——找個週末,出門走走。</p>

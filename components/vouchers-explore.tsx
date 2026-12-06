@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { imgUrl } from "@/lib/img";
+import EventTabs from "@/components/event-tabs";
 import VoucherClaimButton from "@/components/voucher-claim-button";
 import type { Voucher } from "@/lib/vouchers";
 
@@ -15,6 +16,7 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
 
   return (
     <main className="shell" style={{ paddingTop: 92, paddingBottom: 60 }}>
+      <EventTabs />
       <h1 className="serif" style={{ fontSize: 30, marginBottom: 6 }}>票券</h1>
       <p style={{ color: "var(--text-2)", marginBottom: 18 }}>免費好康券——領了到店出示給店員看就能用。一宿一圈,順路就有優惠 🎟️</p>
 
