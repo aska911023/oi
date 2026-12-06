@@ -37,6 +37,7 @@ export default function MobileMenu({ bookingLive = false }: { bookingLive?: bool
           <Link href="/" onClick={close}>探索民宿</Link>
           <Link href="/places/food" onClick={close}>一宿一圈</Link>
           <Link href="/events" onClick={close}>活動</Link>
+          <Link href="/vouchers" onClick={close}>票券</Link>
           <Link href="/rentals" onClick={close}>租車</Link>
           <Link href="/plan" onClick={close}>行程</Link>
           <Link href="/contact" onClick={close}>聯絡我們</Link>
@@ -44,6 +45,7 @@ export default function MobileMenu({ bookingLive = false }: { bookingLive?: bool
           {loggedIn ? (
             <>
               <Link href="/me/trips" onClick={close}>我的行程</Link>
+              <Link href="/me/vouchers" onClick={close}>我的票券</Link>
               {bookingLive && <Link href="/me/bookings" onClick={close}>我的訂房</Link>}
               {isAdmin && <Link href="/admin" onClick={close}>管理後台</Link>}
               {isPartner && <Link href="/vendor" onClick={close}>業者後台</Link>}

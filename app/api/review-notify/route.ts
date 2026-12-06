@@ -34,6 +34,7 @@ const KIND_META: Record<string, { label: string; href: string; emoji: string }> 
   creator_app: { label: "創作者 / 合作申請", href: "/admin/creators", emoji: "✍️" },
   happening: { label: "活動投稿", href: "/admin/events", emoji: "🎪" },
   ad: { label: "廣告投放申請", href: "/admin/ads", emoji: "📣" },
+  voucher: { label: "票券", href: "/admin/vouchers", emoji: "🎟️" },
 };
 const CLAIM_KIND_LABEL: Record<string, string> = { stay: "民宿", restaurant: "餐廳", activity: "娛樂 / 體驗", catering: "外燴", rental: "租車", parking: "停車" };
 const firstImg = (v: unknown): string | undefined => { if (Array.isArray(v)) return v.find((x) => typeof x === "string" && x) as string | undefined; return typeof v === "string" && v ? v : undefined; };
@@ -147,6 +148,25 @@ async function buildDetail(kind: string, id: string): Promise<Built | null> {
       rows: [
         ["廣告標題", a.title], ["投放者", await applicant(a.owner_id)],
         ["版位", a.tier], ["曝光地區", a.region || "全站"], ["檔期", period], ["導向連結", a.link_url],
+      ],
+    };
+  }
+  if (kind === "voucher") {
+    const { data: v } = await sb.from("vouchers").select("*").eq("id", id).maybeSingle();
+    if (!v) return null;
+    const claimP = [ymd(v.claim_from), ymd(v.claim_to)].filter(Boolean).join(" ~ ");
+    const useP = [ymd(v.use_from), ymd(v.use_to)].filter(Boolean).join(" ~ ");
+    return {
+      typeLabel: meta.label, href: SITE + meta.href, subject: v.title || "(未命名票券)", submittedAt: dt(v.created_at),
+      image: firstImg(v.image),
+      summary: `${await applicantName(v.owner_id)} 投稿票券「${v.title || "某優惠"}」,由「${v.store_name}」提供。`,
+      checklist: ["確認優惠內容、店家與使用條件合理、無不當內容", "通過後會出現在 /vouchers 票券專區供旅客領取"],
+      rows: [
+        ["票券名稱", v.title], ["提供店家", `${v.store_name}（${CLAIM_KIND_LABEL[v.store_kind] || v.store_kind}）`],
+        ["投稿者", await applicant(v.owner_id)], ["品項說明", v.subtitle], ["使用條件", clip(v.terms, 200)],
+        ["地區", [v.region, v.town].filter(Boolean).join(" ")],
+        ["領券期間", claimP], ["使用期限", useP],
+        ["限量", v.total_limit ? `${v.total_limit} 張` : "不限"], ["每人限領", `${v.per_user_limit} 張`],
       ],
     };
   }

@@ -1,0 +1,162 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { GEOGRAPHIC_AREAS } from "@/lib/data";
+import { revalidateVouchers } from "@/app/actions";
+import MultiImageUploader from "@/components/admin/multi-image-uploader";
+import type { Voucher } from "@/lib/vouchers";
+
+const REGIONS = GEOGRAPHIC_AREAS.flatMap((a) => a.regions);
+const KINDS: { v: string; l: string }[] = [
+  { v: "stay", l: "民宿" }, { v: "restaurant", l: "餐廳" }, { v: "activity", l: "體驗" }, { v: "catering", l: "外燴" },
+];
+type Form = Partial<Voucher> & { id?: string };
+const EMPTY: Form = {
+  title: "", subtitle: "", terms: "", image: "", store_kind: "restaurant", store_name: "",
+  region: REGIONS[0], town: "", total_limit: null, per_user_limit: 1, redeem_minutes: 30,
+  claim_from: null, claim_to: null, use_from: null, use_to: null, published: false,
+};
+
+export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Voucher[]; mode?: "admin" | "vendor" }) {
+  const isAdmin = mode === "admin";
+  const [list, setList] = useState<Voucher[]>(initial);
+  const [form, setForm] = useState<Form | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function refresh() {
+    const sb = createClient();
+    const { data: { user } } = await sb.auth.getUser();
+    let q = sb.from("vouchers").select("*").order("created_at", { ascending: false });
+    if (!isAdmin && user) q = q.eq("owner_id", user.id);
+    const { data } = await q;
+    setList((data as Voucher[]) || []);
+    revalidateVouchers().catch(() => {});
+  }
+
+  async function save() {
+    if (!form) return;
+    if (!form.title?.trim() || !form.store_name?.trim()) { alert("請填活動名稱與店家名"); return; }
+    setBusy(true);
+    const sb = createClient();
+    const payload: Record<string, unknown> = {
+      title: form.title.trim(), subtitle: (form.subtitle || "").trim() || null, terms: (form.terms || "").trim() || null,
+      image: form.image || null, store_kind: form.store_kind || "restaurant", store_name: form.store_name.trim(),
+      region: form.region || null, town: (form.town || "").trim() || null,
+      claim_from: form.claim_from || null, claim_to: form.claim_to || null,
+      use_from: form.use_from || null, use_to: form.use_to || null,
+      total_limit: form.total_limit === null || (form.total_limit as unknown as string) === "" ? null : Number(form.total_limit),
+      per_user_limit: Number(form.per_user_limit) || 1, redeem_minutes: Number(form.redeem_minutes) || 30,
+      published: isAdmin ? !!form.published : undefined,
+      approved: isAdmin ? true : undefined, // admin 建立自動核准;業者送審由 guard 擋成 pending
+    };
+    let error;
+    if (form.id) ({ error } = await sb.from("vouchers").update(payload).eq("id", form.id));
+    else ({ error } = await sb.from("vouchers").insert(payload));
+    setBusy(false);
+    if (error) { alert("儲存失敗:" + error.message); return; }
+    setForm(null); await refresh();
+  }
+
+  async function approve(v: Voucher, ok: boolean) {
+    const sb = createClient();
+    await sb.from("vouchers").update(ok ? { approved: true, published: true } : { approved: false, published: false }).eq("id", v.id);
+    if (ok && v.owner_id) await sb.from("notifications").insert({ user_id: v.owner_id, kind: "voucher_approved", title: `你的票券「${v.title}」已通過審核並上架 🎟️`, href: "/vendor/vouchers" });
+    await refresh();
+  }
+  async function togglePublish(v: Voucher) {
+    await createClient().from("vouchers").update({ published: !v.published }).eq("id", v.id);
+    await refresh();
+  }
+  async function remove(v: Voucher) {
+    if (!confirm(`刪除票券「${v.title}」?`)) return;
+    await createClient().from("vouchers").delete().eq("id", v.id);
+    await refresh();
+  }
+
+  const stats = useMemo(() => ({
+    total: list.length, pending: list.filter((v) => !v.approved).length, live: list.filter((v) => v.published && v.approved).length,
+  }), [list]);
+
+  return (
+    <>
+      <div className="stats">
+        <div className="stat-card"><div className="n">{stats.total}</div><div className="l">全部</div></div>
+        <div className="stat-card"><div className="n">{stats.pending}</div><div className="l">待審核</div></div>
+        <div className="stat-card"><div className="n">{stats.live}</div><div className="l">已上架</div></div>
+      </div>
+      <div className="admin-bar">
+        <button className="btn btn-primary" onClick={() => setForm({ ...EMPTY })}>＋ 新增票券</button>
+      </div>
+
+      <div className="atable-wrap">
+        <table className="atable">
+          <thead><tr><th></th><th>名稱</th><th>店家</th><th>領券期間</th><th>狀態</th><th>操作</th></tr></thead>
+          <tbody>
+            {list.length === 0 && <tr><td colSpan={6} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
+            {list.map((v) => (
+              <tr key={v.id}>
+                <td>{v.image ? <img className="athumb" src={v.image} alt="" /> : <div className="athumb" />}</td>
+                <td><b>{v.title}</b>{v.subtitle ? <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.subtitle}</div> : null}</td>
+                <td>{v.store_name}<div style={{ fontSize: 12, color: "var(--muted)" }}>{v.region || ""}</div></td>
+                <td style={{ fontSize: 12.5 }}>{v.claim_from || "—"} ~ {v.claim_to || "—"}</td>
+                <td>{!v.approved ? <span className="pill pending">待審核</span> : <span className={"pill " + (v.published ? "live" : "draft")}>{v.published ? "已上架" : "草稿"}</span>}</td>
+                <td>
+                  <div className="row-actions">
+                    <button className="lnk" onClick={() => setForm({ ...v })}>編輯</button>
+                    {isAdmin && !v.approved && <button className="lnk" onClick={() => approve(v, true)}>核准</button>}
+                    {isAdmin && v.approved && <button className="lnk" onClick={() => togglePublish(v)}>{v.published ? "下架" : "上架"}</button>}
+                    {isAdmin && v.approved && <button className="lnk danger" onClick={() => approve(v, false)}>退回</button>}
+                    <button className="lnk danger" onClick={() => remove(v)}>刪除</button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {form && (
+        <>
+          <div className="overlay" onClick={() => setForm(null)} />
+          <div className="editor" role="dialog" aria-modal="true">
+            <h2>{form.id ? "編輯票券" : "新增票券"}</h2>
+            <div className="form-grid">
+              <div className="wide"><label>活動名稱 *</label><input value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="例:免費升級燕麥奶 / 送一杯美式" /></div>
+              <div className="wide"><label>一句品項說明</label><input value={form.subtitle || ""} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} placeholder="例:內用點一杯可更換奶類的飲品" /></div>
+              <div className="wide"><label>使用條件</label><textarea rows={2} value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} placeholder="例:週一至週四 14:00–17:00、內用、每人限用一次" /></div>
+              <div><label>店家類型</label><select value={form.store_kind} onChange={(e) => setForm({ ...form, store_kind: e.target.value })}>{KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select></div>
+              <div><label>店家名稱 *</label><input value={form.store_name || ""} onChange={(e) => setForm({ ...form, store_name: e.target.value })} placeholder="例:海邊咖啡店" /></div>
+              <div><label>地區</label><select value={form.region || ""} onChange={(e) => setForm({ ...form, region: e.target.value })}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></div>
+              <div><label>鄉鎮(選填)</label><input value={form.town || ""} onChange={(e) => setForm({ ...form, town: e.target.value })} /></div>
+              <div><label>領券開始</label><input type="date" value={form.claim_from || ""} onChange={(e) => setForm({ ...form, claim_from: e.target.value || null })} /></div>
+              <div><label>領券結束</label><input type="date" value={form.claim_to || ""} onChange={(e) => setForm({ ...form, claim_to: e.target.value || null })} /></div>
+              <div><label>使用開始</label><input type="date" value={form.use_from || ""} onChange={(e) => setForm({ ...form, use_from: e.target.value || null })} /></div>
+              <div><label>使用期限</label><input type="date" value={form.use_to || ""} onChange={(e) => setForm({ ...form, use_to: e.target.value || null })} /></div>
+              <div><label>全檔限發(張,留空=不限)</label><input type="number" min={0} value={form.total_limit ?? ""} onChange={(e) => setForm({ ...form, total_limit: e.target.value === "" ? null : Number(e.target.value) })} placeholder="例:20" /></div>
+              <div><label>每人限領(張)</label><input type="number" min={1} value={form.per_user_limit ?? 1} onChange={(e) => setForm({ ...form, per_user_limit: Number(e.target.value) })} /></div>
+              <div><label>兌換倒數(分鐘)</label><input type="number" min={5} value={form.redeem_minutes ?? 30} onChange={(e) => setForm({ ...form, redeem_minutes: Number(e.target.value) })} /></div>
+              <div className="wide"><label>票券圖(選填)</label>
+                <MultiImageUploader prefix="voucher" compact max={1}
+                  value={form.image ? [form.image] : []} onChange={(imgs) => setForm({ ...form, image: imgs[0] || "" })} />
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 16, marginTop: 14, flexWrap: "wrap" }}>
+              {isAdmin ? (
+                <label className="check"><input type="checkbox" checked={!!form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} /> 上架(前台可見)</label>
+              ) : (
+                <span className="check" style={{ color: form.approved ? "var(--green)" : "var(--text-2)", fontSize: 13.5 }}>
+                  {form.id && form.approved ? "✅ 已通過審核,前台可見" : "⏳ 送出後由偶宿審核,通過才會在前台公開"}
+                </span>
+              )}
+            </div>
+            <div className="editor-actions">
+              <button className="btn btn-ghost" onClick={() => setForm(null)}>取消</button>
+              <button className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "儲存中…" : "儲存"}</button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}

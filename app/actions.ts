@@ -10,3 +10,4 @@ export async function revalidateSettings() { revalidatePath("/", "layout"); }
 export async function revalidateTrips() { revalidatePath("/trips"); }
 export async function revalidateRentals() { revalidatePath("/rentals"); }
 export async function revalidateEvents() { revalidatePath("/events"); }
+export async function revalidateVouchers() { revalidatePath("/vouchers"); }

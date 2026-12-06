@@ -21,6 +21,7 @@ export default async function SiteHeader({ onGreen = false }: { onGreen?: boolea
           <DestinationsNav />
           <Link href="/places/food">一宿一圈</Link>
           <Link href="/events">活動</Link>
+          <Link href="/vouchers">票券</Link>
           <Link href="/plan">行程</Link>
           <Link href="/contact">聯絡我們</Link>
           <HeaderAuth />
