@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/img";
 
 // 多張圖片上傳(第一張為封面)。上傳到 site bucket;也可貼網址新增。
@@ -27,26 +26,26 @@ export default function MultiImageUploader({
     const list = imageFiles.slice(0, room);
     if (imageFiles.length > room) alert(`最多 ${max} 張,只會加入前 ${room} 張`);
     setUploading(true);
-    const sb = createClient();
     const added: string[] = [];
     for (const raw of list) {
       // 上傳前先在瀏覽器壓縮(長邊 1600 + WebP);手機原圖常 3MB 以上,直接傳會很慢
       const file = await compressImage(raw);
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const path = `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
-      const { error } = await sb.storage.from("site").upload(path, file, {
-        upsert: true, cacheControl: "31536000", contentType: file.type,
-      });
-      if (error) {
-        const msg = /row-level security|not authorized|permission|unauthorized/i.test(error.message)
-          ? "沒有上傳權限。請確認帳號有權限,或聯絡平台。"
-          : /exceeded|too large|size/i.test(error.message)
-            ? "照片太大或超過容量上限,請換張小一點的。"
-            : "照片上傳失敗,請稍後再試一次。";
-        alert(msg);
-        continue;
+      // 傳到 R2(走 /api/r2-upload;伺服器端用金鑰簽名上傳,不外洩)
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("prefix", prefix);
+        const res = await fetch("/api/r2-upload", { method: "POST", body: fd });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          alert(j.error || "照片上傳失敗,請稍後再試一次。");
+          continue;
+        }
+        const { url } = await res.json();
+        if (url) added.push(url);
+      } catch {
+        alert("照片上傳失敗,請檢查網路後再試。");
       }
-      added.push(sb.storage.from("site").getPublicUrl(path).data.publicUrl);
     }
     setUploading(false);
     if (added.length) onChange([...imgs, ...added]);
