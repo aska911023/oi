@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { imgUrl } from "@/lib/img";
 import EventTabs from "@/components/event-tabs";
@@ -50,12 +51,14 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
             const soldout = v.total_limit != null && (v.claimed ?? 0) >= v.total_limit;
             return (
             <div key={v.id} style={{ border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden", background: "var(--surface-2,#fff)", display: "flex", flexDirection: "column", opacity: soldout ? 0.72 : 1 }}>
-              {v.image
-                ? <img src={imgUrl(v.image)} alt={v.title} style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover" }} />
-                : <div style={{ width: "100%", aspectRatio: "16/9", background: "linear-gradient(120deg,#1b7366,#0f4a42)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}>🎟️</div>}
+              <Link href={`/vouchers/${v.id}`} style={{ display: "block" }}>
+                {v.image
+                  ? <img src={imgUrl(v.image)} alt={v.title} style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover", display: "block" }} />
+                  : <div style={{ width: "100%", aspectRatio: "16/9", background: "linear-gradient(120deg,#1b7366,#0f4a42)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}>🎟️</div>}
+              </Link>
               <div style={{ padding: "12px 14px", display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
                 <div style={{ fontSize: 12, color: "var(--muted)" }}>{KIND_LABEL[v.store_kind] || ""} · {v.store_name}{v.region ? ` · ${v.region}` : ""}</div>
-                <div style={{ fontWeight: 700, fontSize: 16, color: "var(--green)" }}>{v.title}</div>
+                <Link href={`/vouchers/${v.id}`} style={{ fontWeight: 700, fontSize: 16, color: "var(--green)", textDecoration: "none" }}>{v.title}</Link>
                 {v.subtitle && <div style={{ fontSize: 13.5, color: "var(--text-2)" }}>{v.subtitle}</div>}
                 {v.terms && <div style={{ fontSize: 12.5, color: "var(--muted)", lineHeight: 1.5 }}>{v.terms}</div>}
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>

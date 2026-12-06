@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 interface V { title: string; subtitle: string | null; terms: string | null; image: string | null; store_kind: string; store_name: string; region: string | null; use_to: string | null; redeem_minutes: number | null; }
 export interface Claim {
-  id: string; code: string; status: "claimed" | "used"; claimed_at: string;
+  id: string; voucher_id: string; code: string; status: "claimed" | "used"; claimed_at: string;
   used_at: string | null; redeem_expires_at: string | null; vouchers: V | null;
 }
 const ymd = (s: string | null) => (s ? s.replace(/-/g, "/") : "");
@@ -43,7 +43,7 @@ export default function MyVouchers({ claims: initial }: { claims: Claim[] }) {
                   : <div style={{ width: 96, minWidth: 96, height: 96, background: "linear-gradient(120deg,#1b7366,#0f4a42)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>🎟️</div>}
                 <div style={{ padding: "10px 12px", flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.store_name}{v.region ? ` · ${v.region}` : ""}</div>
-                  <div style={{ fontWeight: 700, fontSize: 15.5, color: "var(--green)" }}>{v.title}</div>
+                  <Link href={`/vouchers/${c.voucher_id}`} style={{ fontWeight: 700, fontSize: 15.5, color: "var(--green)", textDecoration: "none" }}>{v.title}</Link>
                   {v.subtitle && <div style={{ fontSize: 13, color: "var(--text-2)" }}>{v.subtitle}</div>}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>編號 <b style={{ letterSpacing: 1 }}>{c.code}</b>{v.use_to ? ` · 使用至 ${ymd(v.use_to)}` : ""}</div>
                   <div style={{ marginTop: 8 }}>

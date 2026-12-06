@@ -1,16 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { promptLogin } from "@/lib/login-gate";
 
 // 領券鈕:未登入→promptLogin;已登入→claim_voucher RPC。成功後提示去「我的票券」。
-export default function VoucherClaimButton({ voucherId, soldout = false, claimed = false }: { voucherId: string; soldout?: boolean; claimed?: boolean }) {
+//   claimed:由上層(專區一次撈)帶入;selfCheck:自己查是否已領(詳情頁單一按鈕用)。
+export default function VoucherClaimButton({ voucherId, soldout = false, claimed = false, selfCheck = false }: { voucherId: string; soldout?: boolean; claimed?: boolean; selfCheck?: boolean }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "err">("idle");
+  const [alreadyClaimed, setAlreadyClaimed] = useState(claimed);
   const [msg, setMsg] = useState("");
 
-  if (claimed || state === "done") {
+  useEffect(() => {
+    if (!selfCheck || claimed) return;
+    let alive = true;
+    (async () => {
+      const sb = createClient();
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.user) return;
+      const { data } = await sb.from("voucher_claims").select("id").eq("voucher_id", voucherId).eq("user_id", session.user.id).limit(1);
+      if (alive && data && data.length) setAlreadyClaimed(true);
+    })();
+    return () => { alive = false; };
+  }, [selfCheck, claimed, voucherId]);
+
+  if (alreadyClaimed || state === "done") {
     return <div style={{ fontSize: 13.5, color: "var(--green)", fontWeight: 600 }}>✅ 已領取 · 去 <Link href="/me/vouchers" style={{ textDecoration: "underline" }}>我的票券</Link></div>;
   }
   if (soldout) return <button className="btn btn-ghost btn-sm" disabled style={{ opacity: .7 }}>本檔已領完</button>;

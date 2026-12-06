@@ -31,6 +31,20 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
   }
   useEffect(() => { loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
+  // 綁定店家:依類型撈可選店家(admin 全部已上架;業者只有自己的)
+  const [stores, setStores] = useState<{ id: string; name: string; region: string | null; town: string | null }[]>([]);
+  const STORE_TABLE: Record<string, string> = { stay: "stays", restaurant: "restaurants", activity: "activities", catering: "caterings" };
+  async function loadStores(kind: string) {
+    const table = STORE_TABLE[kind]; if (!table) { setStores([]); return; }
+    const sb = createClient();
+    const { data: { user } } = await sb.auth.getUser();
+    let qq = sb.from(table).select("id,name,region,town").eq("published", true).order("name");
+    if (!isAdmin && user) qq = qq.eq("owner_id", user.id);
+    const { data } = await qq;
+    setStores((data as { id: string; name: string; region: string | null; town: string | null }[]) || []);
+  }
+  useEffect(() => { if (form) loadStores(form.store_kind || "restaurant"); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [form?.store_kind, form?.id]);
+
   async function refresh() {
     const sb = createClient();
     const { data: { user } } = await sb.auth.getUser();
@@ -49,7 +63,7 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
     const sb = createClient();
     const payload: Record<string, unknown> = {
       title: form.title.trim(), subtitle: (form.subtitle || "").trim() || null, terms: (form.terms || "").trim() || null,
-      image: form.image || null, store_kind: form.store_kind || "restaurant", store_name: form.store_name.trim(),
+      image: form.image || null, store_id: form.store_id || null, store_kind: form.store_kind || "restaurant", store_name: form.store_name.trim(),
       region: form.region || null, town: (form.town || "").trim() || null,
       claim_from: form.claim_from || null, claim_to: form.claim_to || null,
       use_from: form.use_from || null, use_to: form.use_to || null,
@@ -145,7 +159,16 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
               <div className="wide"><label>活動名稱 *</label><input value={form.title || ""} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="例:免費升級燕麥奶 / 送一杯美式" /></div>
               <div className="wide"><label>一句品項說明</label><input value={form.subtitle || ""} onChange={(e) => setForm({ ...form, subtitle: e.target.value })} placeholder="例:內用點一杯可更換奶類的飲品" /></div>
               <div className="wide"><label>使用條件</label><textarea rows={2} value={form.terms || ""} onChange={(e) => setForm({ ...form, terms: e.target.value })} placeholder="例:週一至週四 14:00–17:00、內用、每人限用一次" /></div>
-              <div><label>店家類型</label><select value={form.store_kind} onChange={(e) => setForm({ ...form, store_kind: e.target.value })}>{KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select></div>
+              <div><label>店家類型</label><select value={form.store_kind} onChange={(e) => setForm({ ...form, store_kind: e.target.value, store_id: null })}>{KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select></div>
+              <div className="wide"><label>綁定店家(選了自動帶名稱/地區,票券詳情才能連到店家頁;可留空手動輸入)</label>
+                <select value={form.store_id || ""} onChange={(e) => {
+                  const sid = e.target.value; const s = stores.find((x) => x.id === sid);
+                  setForm({ ...form, store_id: sid || null, ...(s ? { store_name: s.name, region: s.region || form.region, town: s.town || form.town } : {}) });
+                }}>
+                  <option value="">（不綁定 / 手動輸入店名）</option>
+                  {stores.map((s) => <option key={s.id} value={s.id}>{s.name}{s.region ? `（${s.region}）` : ""}</option>)}
+                </select>
+              </div>
               <div><label>店家名稱 *</label><input value={form.store_name || ""} onChange={(e) => setForm({ ...form, store_name: e.target.value })} placeholder="例:海邊咖啡店" /></div>
               <div><label>地區</label><select value={form.region || ""} onChange={(e) => setForm({ ...form, region: e.target.value })}>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select></div>
               <div><label>鄉鎮(選填)</label><input value={form.town || ""} onChange={(e) => setForm({ ...form, town: e.target.value })} /></div>
