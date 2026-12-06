@@ -17,7 +17,7 @@ export default function HeaderAuth() {
       {(role === "partner" || role === "admin") && <Link href="/vendor">業者後台</Link>}
       {role === "admin" && <Link href="/admin">管理後台</Link>}
       <NotificationBell />
-      <Link href="/me/trips" className="cta cta-user"><Avatar src={avatarUrl} name={name} size={30} /> 歡迎,{name}</Link>
+      <Link href="/account" className="cta cta-user"><Avatar src={avatarUrl} name={name} size={30} /> 歡迎,{name}</Link>
     </>
   );
 }
