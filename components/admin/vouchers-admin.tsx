@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { GEOGRAPHIC_AREAS } from "@/lib/data";
 import { revalidateVouchers } from "@/app/actions";
@@ -23,6 +23,13 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
   const [list, setList] = useState<Voucher[]>(initial);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
+  const [vstats, setVstats] = useState<Record<string, { claimed: number; used: number }>>({}); // 每券成效
+
+  async function loadStats() {
+    const { data } = await createClient().rpc("voucher_stats");
+    if (data) setVstats(data as Record<string, { claimed: number; used: number }>);
+  }
+  useEffect(() => { loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
   async function refresh() {
     const sb = createClient();
@@ -31,6 +38,7 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
     if (!isAdmin && user) q = q.eq("owner_id", user.id);
     const { data } = await q;
     setList((data as Voucher[]) || []);
+    loadStats();
     revalidateVouchers().catch(() => {});
   }
 
@@ -74,9 +82,15 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
     await refresh();
   }
 
-  const stats = useMemo(() => ({
-    total: list.length, pending: list.filter((v) => !v.approved).length, live: list.filter((v) => v.published && v.approved).length,
-  }), [list]);
+  const stats = useMemo(() => {
+    const vals = Object.values(vstats);
+    const claimed = vals.reduce((a, x) => a + (x.claimed || 0), 0);
+    const used = vals.reduce((a, x) => a + (x.used || 0), 0);
+    return {
+      total: list.length, pending: list.filter((v) => !v.approved).length, live: list.filter((v) => v.published && v.approved).length,
+      claimed, used, rate: claimed ? Math.round((used / claimed) * 100) : 0,
+    };
+  }, [list, vstats]);
 
   return (
     <>
@@ -84,6 +98,9 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
         <div className="stat-card"><div className="n">{stats.total}</div><div className="l">全部</div></div>
         <div className="stat-card"><div className="n">{stats.pending}</div><div className="l">待審核</div></div>
         <div className="stat-card"><div className="n">{stats.live}</div><div className="l">已上架</div></div>
+        <div className="stat-card"><div className="n">{stats.claimed}</div><div className="l">總領取</div></div>
+        <div className="stat-card"><div className="n">{stats.used}</div><div className="l">總核銷</div></div>
+        <div className="stat-card"><div className="n">{stats.rate}%</div><div className="l">使用率</div></div>
       </div>
       <div className="admin-bar">
         <button className="btn btn-primary" onClick={() => setForm({ ...EMPTY })}>＋ 新增票券</button>
@@ -91,9 +108,9 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
 
       <div className="atable-wrap">
         <table className="atable">
-          <thead><tr><th></th><th>名稱</th><th>店家</th><th>領券期間</th><th>狀態</th><th>操作</th></tr></thead>
+          <thead><tr><th></th><th>名稱</th><th>店家</th><th>領券期間</th><th>狀態</th><th>領取</th><th>核銷</th><th>使用率</th><th>操作</th></tr></thead>
           <tbody>
-            {list.length === 0 && <tr><td colSpan={6} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
+            {list.length === 0 && <tr><td colSpan={9} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
             {list.map((v) => (
               <tr key={v.id}>
                 <td>{v.image ? <img className="athumb" src={v.image} alt="" /> : <div className="athumb" />}</td>
@@ -101,6 +118,9 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
                 <td>{v.store_name}<div style={{ fontSize: 12, color: "var(--muted)" }}>{v.region || ""}</div></td>
                 <td style={{ fontSize: 12.5 }}>{v.claim_from || "—"} ~ {v.claim_to || "—"}</td>
                 <td>{!v.approved ? <span className="pill pending">待審核</span> : <span className={"pill " + (v.published ? "live" : "draft")}>{v.published ? "已上架" : "草稿"}</span>}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.claimed ?? 0}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.used ?? 0}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{(() => { const s = vstats[v.id]; return s && s.claimed ? Math.round((s.used / s.claimed) * 100) + "%" : "—"; })()}</td>
                 <td>
                   <div className="row-actions">
                     <button className="lnk" onClick={() => setForm({ ...v })}>編輯</button>
