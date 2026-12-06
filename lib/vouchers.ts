@@ -14,12 +14,13 @@ export interface Voucher {
 export const getVouchersInitial = unstable_cache(async (): Promise<Voucher[]> => {
   const sb = createPublicClient();
   const today = new Date().toLocaleDateString("en-CA");
-  const [{ data }, { data: counts }] = await Promise.all([
+  const [vres, cres] = await Promise.all([
     sb.from("vouchers").select("*").eq("published", true).eq("approved", true).order("created_at", { ascending: false }).limit(60),
     sb.rpc("voucher_claim_counts"),
   ]);
-  const cmap = (counts as Record<string, number>) || {};
-  return ((data as Voucher[]) || [])
+  if (vres.error) throw new Error("vouchers load failed: " + vres.error.message); // 報錯就 throw,別把空值快取住卡死
+  const cmap = (cres.data as Record<string, number>) || {};
+  return ((vres.data as Voucher[]) || [])
     .filter((v) => !v.claim_to || v.claim_to >= today) // 領券期間結束才下檔;領完仍顯示
     .map((v) => ({ ...v, claimed: cmap[v.id] || 0 }));
-}, ["vouchers-initial"], { tags: ["vouchers"], revalidate: 3600 });
+}, ["vouchers-initial-v2"], { tags: ["vouchers"], revalidate: 3600 });
