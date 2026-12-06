@@ -17,6 +17,7 @@ export default function MyVouchers({ claims: initial }: { claims: Claim[] }) {
   const [active, setActive] = useState<Claim | null>(null); // 開啟兌換畫面的那張
 
   const now = Date.now();
+  const todayStr = new Date().toLocaleDateString("en-CA");
   const isLiveRedeem = (c: Claim) => c.status === "used" && c.redeem_expires_at && new Date(c.redeem_expires_at).getTime() > now;
 
   return (
@@ -34,8 +35,9 @@ export default function MyVouchers({ claims: initial }: { claims: Claim[] }) {
             const v = c.vouchers; if (!v) return null;
             const live = isLiveRedeem(c);
             const usedDead = c.status === "used" && !live;
+            const expired = c.status === "claimed" && !!v.use_to && v.use_to < todayStr; // 過使用期限未用
             return (
-              <div key={c.id} style={{ display: "flex", gap: 12, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", background: "var(--surface-2,#fff)", opacity: usedDead ? 0.6 : 1 }}>
+              <div key={c.id} style={{ display: "flex", gap: 12, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", background: "var(--surface-2,#fff)", opacity: usedDead || expired ? 0.6 : 1 }}>
                 {v.image
                   ? <img src={imgUrl(v.image)} alt="" style={{ width: 96, minWidth: 96, height: 96, objectFit: "cover" }} />
                   : <div style={{ width: 96, minWidth: 96, height: 96, background: "linear-gradient(120deg,#1b7366,#0f4a42)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>🎟️</div>}
@@ -45,7 +47,8 @@ export default function MyVouchers({ claims: initial }: { claims: Claim[] }) {
                   {v.subtitle && <div style={{ fontSize: 13, color: "var(--text-2)" }}>{v.subtitle}</div>}
                   <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>編號 <b style={{ letterSpacing: 1 }}>{c.code}</b>{v.use_to ? ` · 使用至 ${ymd(v.use_to)}` : ""}</div>
                   <div style={{ marginTop: 8 }}>
-                    {c.status === "claimed" && <button className="btn btn-primary btn-sm" onClick={() => setActive(c)}>使用</button>}
+                    {c.status === "claimed" && !expired && <button className="btn btn-primary btn-sm" onClick={() => setActive(c)}>使用</button>}
+                    {c.status === "claimed" && expired && <span className="pill draft" style={{ fontSize: 12.5 }}>已過期</span>}
                     {live && <button className="btn btn-primary btn-sm" onClick={() => setActive(c)}>兌換中 · 出示</button>}
                     {usedDead && <span className="pill draft" style={{ fontSize: 12.5 }}>已使用</span>}
                   </div>

@@ -31,8 +31,10 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
         <div style={{ textAlign: "center", color: "var(--muted)", padding: "60px 0", border: "1px solid var(--border)", borderRadius: 14 }}>目前這個地區沒有票券,換個地區看看 🙂</div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 16 }}>
-          {list.map((v) => (
-            <div key={v.id} style={{ border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden", background: "var(--surface-2,#fff)", display: "flex", flexDirection: "column" }}>
+          {list.map((v) => {
+            const soldout = v.total_limit != null && (v.claimed ?? 0) >= v.total_limit;
+            return (
+            <div key={v.id} style={{ border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden", background: "var(--surface-2,#fff)", display: "flex", flexDirection: "column", opacity: soldout ? 0.72 : 1 }}>
               {v.image
                 ? <img src={imgUrl(v.image)} alt={v.title} style={{ width: "100%", aspectRatio: "16/9", objectFit: "cover" }} />
                 : <div style={{ width: "100%", aspectRatio: "16/9", background: "linear-gradient(120deg,#1b7366,#0f4a42)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}>🎟️</div>}
@@ -44,11 +46,14 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
                 <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
                   {v.claim_to && `領券至 ${ymd(v.claim_to)}`}{v.use_to && ` · 使用至 ${ymd(v.use_to)}`}
                   {v.per_user_limit ? ` · 每人限領 ${v.per_user_limit} 張` : ""}
+                  {v.total_limit != null && (soldout
+                    ? <b style={{ color: "#c0392b" }}> · 本檔已領完</b>
+                    : <span> · 剩 {v.total_limit - (v.claimed ?? 0)} 張</span>)}
                 </div>
-                <div style={{ marginTop: "auto", paddingTop: 8 }}><VoucherClaimButton voucherId={v.id} /></div>
+                <div style={{ marginTop: "auto", paddingTop: 8 }}><VoucherClaimButton voucherId={v.id} soldout={soldout} /></div>
               </div>
             </div>
-          ))}
+          ); })}
         </div>
       )}
     </main>

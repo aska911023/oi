@@ -6,9 +6,11 @@ import { createClient } from "@/lib/supabase/client";
 import { promptLogin } from "@/lib/login-gate";
 
 // 領券鈕:未登入→promptLogin;已登入→claim_voucher RPC。成功後提示去「我的票券」。
-export default function VoucherClaimButton({ voucherId }: { voucherId: string }) {
+export default function VoucherClaimButton({ voucherId, soldout = false }: { voucherId: string; soldout?: boolean }) {
   const [state, setState] = useState<"idle" | "busy" | "done" | "err">("idle");
   const [msg, setMsg] = useState("");
+
+  if (soldout) return <button className="btn btn-ghost btn-sm" disabled style={{ opacity: .7 }}>本檔已領完</button>;
 
   async function claim() {
     const sb = createClient();
