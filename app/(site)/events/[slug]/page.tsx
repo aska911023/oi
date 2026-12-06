@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import PhotoCarousel from "@/components/photo-carousel";
 import SaveBookmark from "@/components/save-bookmark";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 86400; // 公開活動頁 → ISR 進 CDN(爬蟲一天最多重產一次,省 CPU);審核通過走 revalidateEvents 即時更新
+// 不在 build 預產(避免每次部署重產全部);每個 slug 首次被開時產生一次、之後快取 1 天。dynamicParams 預設 true。
+export async function generateStaticParams() { return []; }
 const enc = encodeURIComponent;
 
 interface H {
@@ -16,7 +18,7 @@ interface H {
 }
 
 async function load(slug: string): Promise<H | null> {
-  const sb = await createClient();
+  const sb = createPublicClient();
   const { data } = await sb.from("happenings").select("*").eq("slug", slug).eq("published", true).eq("approved", true).maybeSingle();
   return (data as H) || null;
 }
@@ -34,7 +36,7 @@ export default async function EventDetail({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const h = await load(slug);
   if (!h) notFound();
-  const sb = await createClient();
+  const sb = createPublicClient();
   const { data: nbRaw } = await sb.rpc("nearby_pois", { p_region: h.region, p_lat: h.lat ?? null, p_lng: h.lng ?? null, p_exclude: null, p_limit: 6 });
   const nb = (nbRaw || {}) as { hotels?: { id: string; name: string; slug?: string }[]; restaurants?: { id: string; name: string; slug?: string }[] };
   const imgs = h.images?.length ? h.images : (h.image ? [h.image] : []);
