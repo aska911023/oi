@@ -18,9 +18,8 @@ const PAGE = 18;
 // (RPC 的 p_amenities / p_room_tags 參數與 toggle 邏輯都保留著,不用重做)。
 const SHOW_DETAIL_FILTERS = false;
 
-// 房型卡顯示「N 人收藏」的門檻。初期人氣還在累積,設 1 讓收藏馬上看得到;
-// 之後量大了可以調回 3,避免「1 人收藏」反而像乏人問津。
-const SAVE_COUNT_MIN = 1;
+// 房型卡顯示「N 人收藏」的門檻:≥10 才顯示,避免「1 人收藏」反而像乏人問津。
+const SAVE_COUNT_MIN = 10;
 
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 const I = {

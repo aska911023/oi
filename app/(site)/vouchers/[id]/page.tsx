@@ -20,6 +20,7 @@ interface V {
   store_kind: string; store_id: string | null; store_name: string; region: string | null; town: string | null;
   claim_to: string | null; use_from: string | null; use_to: string | null; total_limit: number | null; per_user_limit: number;
 }
+interface Store { name: string; region: string | null; town: string | null; address: string | null; slug: string | null; }
 
 async function load(id: string): Promise<V | null> {
   const sb = createPublicClient();
@@ -45,13 +46,14 @@ export default async function VoucherDetail({ params }: { params: Promise<{ id: 
   const soldout = v.total_limit != null && claimed >= v.total_limit;
 
   // 綁定的店家 → 店家資訊 + 連到店家詳情頁
-  let store: { name: string; region: string | null; town: string | null; address: string | null; slug: string | null } | null = null;
+  let store: Store | null = null;
   let storeHref: string | null = null;
   if (v.store_id && TABLE[v.store_kind]) {
     const { data: s } = await sb.from(TABLE[v.store_kind]).select("name,region,town,address,slug").eq("id", v.store_id).maybeSingle();
-    if (s) {
-      store = s as typeof store;
-      if (s.region && SEG[v.store_kind]) storeHref = `/${enc(s.region)}/${SEG[v.store_kind]}/${enc(s.slug || v.store_id)}`;
+    const srow = s as unknown as Store | null;
+    if (srow) {
+      store = srow;
+      if (srow.region && SEG[v.store_kind]) storeHref = `/${enc(srow.region)}/${SEG[v.store_kind]}/${enc(srow.slug || v.store_id)}`;
     }
   }
 
