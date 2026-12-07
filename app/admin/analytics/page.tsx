@@ -17,7 +17,7 @@ interface PageRow { path: string; views: number }
 interface TrafficStats { views?: number; sessions?: number; by_source?: SrcRow[]; top_pages?: PageRow[] }
 const SRC_LABEL: Record<string, string> = { search: "搜尋引擎", social: "社群(IG / FB / LINE…)", referral: "其他網站連入", direct: "直接進站 / 書籤" };
 
-const RANGES = [{ d: 0, l: "今日" }, { d: 7, l: "近 7 天" }, { d: 30, l: "近 30 天" }, { d: 90, l: "近 90 天" }, { d: 365, l: "近一年" }];
+const RANGES = [{ d: 0, l: "今日" }, { d: 7, l: "近 7 天" }, { d: 30, l: "近 30 天" }, { d: 90, l: "近 90 天" }, { d: 180, l: "近半年" }];
 const ORDER: Record<string, number> = { flagship: 0, featured: 1, free: 2 };
 
 export default async function Analytics({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
@@ -48,6 +48,10 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "0 0 16px" }}>
         <p style={{ fontSize: 13.5, color: "var(--muted)", margin: 0 }}>{rangeLabel} · 數據隨消費者瀏覽、導流、分享、收藏累積</p>
         <a href={`/admin/analytics/export?days=${days}`} className="btn btn-ghost">⬇ 匯出 Excel</a>
+      </div>
+
+      <div style={{ background: "var(--accent-orange-dim, #fdf0dd)", border: "1px solid var(--accent-orange, #d9922e)", borderRadius: 10, padding: "10px 14px", margin: "0 0 18px", fontSize: 13, color: "var(--text-2)", lineHeight: 1.7 }}>
+        ⚠️ <b>數據只保留最近約 6 個月</b>(每月自動清除更舊的紀錄,以控制資料庫容量)。<b>若需要年度 / 跨年比較,請先按上方「⬇ 匯出 Excel」留檔備份</b>,否則超過半年的資料會被清掉、無法再查。
       </div>
 
       {/* ── 全站流量(行銷用)── */}

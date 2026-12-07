@@ -5,7 +5,7 @@ import { buildAnalyticsXlsx, type TierRow, type TopRow, type Totals } from "@/li
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const RANGES: Record<number, string> = { 0: "今日", 7: "近 7 天", 30: "近 30 天", 90: "近 90 天", 365: "近一年" };
+const RANGES: Record<number, string> = { 0: "今日", 7: "近 7 天", 30: "近 30 天", 90: "近 90 天", 180: "近半年" };
 const ORDER: Record<string, number> = { flagship: 0, featured: 1, free: 2 };
 
 export async function GET(req: NextRequest) {
