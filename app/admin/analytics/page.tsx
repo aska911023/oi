@@ -47,11 +47,19 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "0 0 16px" }}>
         <p style={{ fontSize: 13.5, color: "var(--muted)", margin: 0 }}>{rangeLabel} · 數據隨消費者瀏覽、導流、分享、收藏累積</p>
-        <a href={`/admin/analytics/export?days=${days}`} className="btn btn-ghost">⬇ 匯出 Excel</a>
+        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          {/* 存檔用:挑某個月份整月匯出(原生 GET 表單,免 JS) */}
+          <form action="/admin/analytics/export" method="get" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <input type="month" name="month" required max={new Date().toLocaleDateString("en-CA").slice(0, 7)}
+              style={{ padding: "7px 10px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface-2,#fff)", color: "var(--text-1,inherit)", fontSize: 13.5 }} />
+            <button type="submit" className="btn btn-ghost">⬇ 匯出該月</button>
+          </form>
+          <a href={`/admin/analytics/export?days=${days}`} className="btn btn-ghost">⬇ 匯出 {rangeLabel}</a>
+        </div>
       </div>
 
       <div style={{ background: "var(--accent-orange-dim, #fdf0dd)", border: "1px solid var(--accent-orange, #d9922e)", borderRadius: 10, padding: "10px 14px", margin: "0 0 18px", fontSize: 13, color: "var(--text-2)", lineHeight: 1.7 }}>
-        ⚠️ <b>數據只保留最近約 6 個月</b>(每月自動清除更舊的紀錄,以控制資料庫容量)。<b>若需要年度 / 跨年比較,請先按上方「⬇ 匯出 Excel」留檔備份</b>,否則超過半年的資料會被清掉、無法再查。
+        ⚠️ <b>數據只保留最近約 6 個月</b>(每月自動清除更舊的紀錄,以控制資料庫容量)。<b>若需要年度 / 跨年比較,請先用上方「⬇ 匯出該月」逐月留檔備份</b>(挑月份即可匯出該月整月數據),否則超過半年的資料會被清掉、無法再查。
       </div>
 
       {/* ── 全站流量(行銷用)── */}
