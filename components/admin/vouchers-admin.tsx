@@ -13,6 +13,16 @@ const KINDS: { v: string; l: string }[] = [
 ];
 type Form = Partial<Voucher> & { id?: string };
 interface VStat { claimed: number; used: number; views: number; store_clicks: number }
+const RMETRICS: [keyof VStat, string][] = [["views", "曝光"], ["store_clicks", "導流進店"], ["claimed", "領取"], ["used", "核銷"]];
+
+// 升降徽章:一律配箭頭+數字,不靠純色表意(品牌無紅色,跌用中性色)
+function Delta({ cur, prev }: { cur: number; prev: number }) {
+  if (prev === 0) return <span style={{ fontSize: 12, color: "var(--muted)" }}>{cur > 0 ? "新增" : "—"}</span>;
+  const d = Math.round(((cur - prev) / prev) * 100);
+  if (d === 0) return <span style={{ fontSize: 12, color: "var(--muted)" }}>持平</span>;
+  const up = d > 0;
+  return <span style={{ fontSize: 12, fontWeight: 700, color: up ? "var(--green)" : "var(--text-2)" }}>{up ? "↑" : "↓"} {Math.abs(d)}%</span>;
+}
 const EMPTY: Form = {
   title: "", subtitle: "", terms: "", image: "", store_kind: "restaurant", store_name: "",
   region: REGIONS[0], town: "", total_limit: null, per_user_limit: 1, redeem_minutes: 30,
@@ -31,6 +41,27 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
     if (data) setVstats(data as Record<string, VStat>);
   }
   useEffect(() => { loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  // 期間比較:本期 vs 前一等長期間(曝光/導流/領取/核銷的升降)
+  const [rdays, setRdays] = useState(30);
+  const [cur, setCur] = useState<VStat | null>(null);
+  const [prev, setPrev] = useState<VStat | null>(null);
+  useEffect(() => {
+    const sb = createClient();
+    const DAY = 86400000, now = Date.now();
+    const from = new Date(now - rdays * DAY).toISOString();
+    const to = new Date(now).toISOString();
+    const pfrom = new Date(now - 2 * rdays * DAY).toISOString();
+    let alive = true;
+    Promise.all([
+      sb.rpc("voucher_stats_range", { p_from: from, p_to: to }),
+      sb.rpc("voucher_stats_range", { p_from: pfrom, p_to: from }),
+    ]).then(([{ data: c }, { data: p }]) => {
+      if (!alive) return;
+      setCur((c as VStat) || null); setPrev((p as VStat) || null);
+    });
+    return () => { alive = false; };
+  }, [rdays]);
 
   // 綁定店家:依類型撈可選店家(admin 全部已上架;業者只有自己的)
   const [stores, setStores] = useState<{ id: string; name: string; region: string | null; town: string | null }[]>([]);
@@ -111,6 +142,25 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
 
   return (
     <>
+      {/* ── 期間比較:本期 vs 前一等長期間 ── */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, margin: "0 0 10px" }}>
+        <h2 className="serif shop-h" style={{ margin: 0 }}>期間比較 <span className="count">本期 vs 前一期</span></h2>
+        <div style={{ display: "flex", gap: 6 }}>
+          {[7, 30, 90].map((d) => (
+            <button key={d} onClick={() => setRdays(d)} className={"btn btn-sm " + (rdays === d ? "btn-primary" : "btn-ghost")}>近 {d} 天</button>
+          ))}
+        </div>
+      </div>
+      <div className="stats" style={{ marginBottom: 22 }}>
+        {RMETRICS.map(([k, l]) => (
+          <div className="stat-card" key={k}>
+            <div className="n">{cur?.[k] ?? 0}</div>
+            <div className="l">{l} <Delta cur={cur?.[k] ?? 0} prev={prev?.[k] ?? 0} /></div>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="serif shop-h" style={{ marginTop: 0, marginBottom: 10 }}>總覽 <span className="count">累計</span></h2>
       <div className="stats">
         <div className="stat-card"><div className="n">{stats.total}</div><div className="l">全部</div></div>
         <div className="stat-card"><div className="n">{stats.pending}</div><div className="l">待審核</div></div>
