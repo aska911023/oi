@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { imgUrl } from "@/lib/img";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/track";
 import VoucherClaimButton from "@/components/voucher-claim-button";
 
 export interface VoucherLike {
@@ -21,6 +22,9 @@ const ymd = (s: string | null | undefined) => (s ? s.replace(/-/g, "/") : "");
 export default function VoucherDetailModal({ voucher: v, claimed, onClose }: { voucher: VoucherLike; claimed?: boolean; onClose: () => void }) {
   const [storeHref, setStoreHref] = useState<string | null>(null);
   const soldout = v.total_limit != null && (v.claimed ?? 0) >= v.total_limit;
+
+  // 曝光:票券詳情被打開(推薦來源追蹤)
+  useEffect(() => { track("voucher_view", { meta: { voucher_id: v.id } }); }, [v.id]);
 
   useEffect(() => {
     if (!v.store_id || !TABLE[v.store_kind]) return;
@@ -64,7 +68,8 @@ export default function VoucherDetailModal({ voucher: v, claimed, onClose }: { v
           <div style={{ border: "1px solid var(--border)", borderRadius: 12, padding: "12px 14px", marginTop: 12 }}>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>兌換店家</div>
             <div style={{ fontWeight: 700, fontSize: 15.5, marginTop: 2 }}>{v.store_name}</div>
-            {storeHref && <Link href={storeHref} className="btn btn-ghost btn-sm" style={{ marginTop: 8, display: "inline-block" }}>查看店家詳情 →</Link>}
+            {storeHref && <Link href={storeHref} className="btn btn-ghost btn-sm" style={{ marginTop: 8, display: "inline-block" }}
+              onClick={() => track("voucher_click_store", { meta: { voucher_id: v.id, store_kind: v.store_kind, store_id: v.store_id } })}>查看店家詳情 →</Link>}
           </div>
 
           <div className="detail-actions" style={{ marginTop: 14 }}>

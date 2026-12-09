@@ -12,6 +12,7 @@ const KINDS: { v: string; l: string }[] = [
   { v: "stay", l: "民宿" }, { v: "restaurant", l: "餐廳" }, { v: "activity", l: "體驗" }, { v: "catering", l: "外燴" },
 ];
 type Form = Partial<Voucher> & { id?: string };
+interface VStat { claimed: number; used: number; views: number; store_clicks: number }
 const EMPTY: Form = {
   title: "", subtitle: "", terms: "", image: "", store_kind: "restaurant", store_name: "",
   region: REGIONS[0], town: "", total_limit: null, per_user_limit: 1, redeem_minutes: 30,
@@ -23,11 +24,11 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
   const [list, setList] = useState<Voucher[]>(initial);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
-  const [vstats, setVstats] = useState<Record<string, { claimed: number; used: number }>>({}); // 每券成效
+  const [vstats, setVstats] = useState<Record<string, VStat>>({}); // 每券成效
 
   async function loadStats() {
     const { data } = await createClient().rpc("voucher_stats");
-    if (data) setVstats(data as Record<string, { claimed: number; used: number }>);
+    if (data) setVstats(data as Record<string, VStat>);
   }
   useEffect(() => { loadStats(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
@@ -100,9 +101,11 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
     const vals = Object.values(vstats);
     const claimed = vals.reduce((a, x) => a + (x.claimed || 0), 0);
     const used = vals.reduce((a, x) => a + (x.used || 0), 0);
+    const views = vals.reduce((a, x) => a + (x.views || 0), 0);
+    const clicks = vals.reduce((a, x) => a + (x.store_clicks || 0), 0);
     return {
       total: list.length, pending: list.filter((v) => !v.approved).length, live: list.filter((v) => v.published && v.approved).length,
-      claimed, used, rate: claimed ? Math.round((used / claimed) * 100) : 0,
+      views, clicks, claimed, used, rate: claimed ? Math.round((used / claimed) * 100) : 0,
     };
   }, [list, vstats]);
 
@@ -112,6 +115,8 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
         <div className="stat-card"><div className="n">{stats.total}</div><div className="l">全部</div></div>
         <div className="stat-card"><div className="n">{stats.pending}</div><div className="l">待審核</div></div>
         <div className="stat-card"><div className="n">{stats.live}</div><div className="l">已上架</div></div>
+        <div className="stat-card"><div className="n">{stats.views}</div><div className="l">總曝光</div></div>
+        <div className="stat-card"><div className="n">{stats.clicks}</div><div className="l">總導流</div></div>
         <div className="stat-card"><div className="n">{stats.claimed}</div><div className="l">總領取</div></div>
         <div className="stat-card"><div className="n">{stats.used}</div><div className="l">總核銷</div></div>
         <div className="stat-card"><div className="n">{stats.rate}%</div><div className="l">使用率</div></div>
@@ -122,9 +127,9 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
 
       <div className="atable-wrap">
         <table className="atable">
-          <thead><tr><th></th><th>名稱</th><th>店家</th><th>領券期間</th><th>狀態</th><th>領取</th><th>核銷</th><th>使用率</th><th>操作</th></tr></thead>
+          <thead><tr><th></th><th>名稱</th><th>店家</th><th>領券期間</th><th>狀態</th><th title="票券詳情被打開的次數">曝光</th><th title="從票券點「查看店家詳情」進店的次數">導流</th><th>領取</th><th>核銷</th><th>使用率</th><th>操作</th></tr></thead>
           <tbody>
-            {list.length === 0 && <tr><td colSpan={9} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
+            {list.length === 0 && <tr><td colSpan={11} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
             {list.map((v) => (
               <tr key={v.id}>
                 <td>{v.image ? <img className="athumb" src={v.image} alt="" /> : <div className="athumb" />}</td>
@@ -132,6 +137,8 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
                 <td>{v.store_name}<div style={{ fontSize: 12, color: "var(--muted)" }}>{v.region || ""}</div></td>
                 <td style={{ fontSize: 12.5 }}>{v.claim_from || "—"} ~ {v.claim_to || "—"}</td>
                 <td>{!v.approved ? <span className="pill pending">待審核</span> : <span className={"pill " + (v.published ? "live" : "draft")}>{v.published ? "已上架" : "草稿"}</span>}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.views ?? 0}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.store_clicks ?? 0}</td>
                 <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.claimed ?? 0}</td>
                 <td style={{ fontVariantNumeric: "tabular-nums" }}>{vstats[v.id]?.used ?? 0}</td>
                 <td style={{ fontVariantNumeric: "tabular-nums" }}>{(() => { const s = vstats[v.id]; return s && s.claimed ? Math.round((s.used / s.claimed) * 100) + "%" : "—"; })()}</td>
