@@ -14,7 +14,7 @@ const TierPill = ({ t }: { t: string }) =>
 
 interface SrcRow { source: string; sessions: number }
 interface PageRow { path: string; views: number }
-interface TrafficStats { views?: number; sessions?: number; by_source?: SrcRow[]; top_pages?: PageRow[] }
+interface TrafficStats { views?: number; sessions?: number; bot_sessions?: number; by_source?: SrcRow[]; top_pages?: PageRow[] }
 const SRC_LABEL: Record<string, string> = { search: "搜尋引擎", social: "社群(IG / FB / LINE…)", referral: "其他網站連入", direct: "直接進站 / 書籤" };
 
 const RANGES = [{ d: 0, l: "今日" }, { d: 7, l: "近 7 天" }, { d: 30, l: "近 30 天" }, { d: 90, l: "近 90 天" }, { d: 180, l: "近半年" }];
@@ -64,6 +64,11 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
 
       {/* ── 全站流量(行銷用)── */}
       <h2 className="serif shop-h" style={{ marginTop: 6 }}>全站流量 <span className="count">行銷用 · {rangeLabel}</span></h2>
+      {(traffic.bot_sessions ?? 0) > 0 && (
+        <p style={{ fontSize: 12.5, color: "var(--muted)", margin: "0 0 10px" }}>
+          🤖 已自動排除約 <b>{(traffic.bot_sessions ?? 0).toLocaleString()}</b> 個機器人／爬蟲造訪,下列數字僅計真人流量。
+        </p>
+      )}
       <div className="stats">
         <div className="stat-card"><div className="n">{(traffic.views || 0).toLocaleString()}</div><div className="l">總瀏覽次數</div></div>
         <div className="stat-card"><div className="n">{(traffic.sessions || 0).toLocaleString()}</div><div className="l">造訪人次(不重複)</div></div>

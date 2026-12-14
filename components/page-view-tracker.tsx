@@ -24,7 +24,10 @@ export default function PageViewTracker() {
   useEffect(() => {
     if (!pathname || /^\/(admin|vendor|account|me|login)/.test(pathname)) return;
     const sb = createClient();
-    sb.rpc("log_page_view", { p_path: pathname, p_ref: document.referrer || "", p_session: sessionId() })
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    // navigator.webdriver=true → 自動化瀏覽器(爬蟲)最直接的訊號
+    const bot = typeof navigator !== "undefined" && (navigator as Navigator & { webdriver?: boolean }).webdriver === true;
+    sb.rpc("log_page_view", { p_path: pathname, p_ref: document.referrer || "", p_session: sessionId(), p_ua: ua, p_bot: bot })
       .then(() => {}, () => {});
   }, [pathname]);
   return null;
