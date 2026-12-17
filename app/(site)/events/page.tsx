@@ -4,10 +4,23 @@ import EventTabs from "@/components/event-tabs";
 import type { Metadata } from "next";
 
 export const revalidate = 86400;
-export const metadata: Metadata = {
-  title: "活動專頁 | 偶宿 O!",
-  description: "宜蘭、花蓮、北海岸的市集、手作體驗、展覽與季節活動——找個週末出門走走,住進好風景。",
-};
+
+// 空頁(目前沒有進行中的活動)時 noindex,避免 Google 收到空頁拉低站品質;有內容才開放索引。
+export async function generateMetadata(): Promise<Metadata> {
+  const base: Metadata = {
+    title: "活動專頁 | 偶宿 O!",
+    description: "宜蘭、花蓮、北海岸的市集、手作體驗、展覽與季節活動——找個週末出門走走,住進好風景。",
+  };
+  try {
+    const sb = await createClient();
+    const today = new Date().toLocaleDateString("en-CA");
+    const { data } = await sb.from("happenings").select("start_date,end_date").eq("published", true).eq("approved", true);
+    const live = ((data || []) as { start_date: string | null; end_date: string | null }[])
+      .filter((e) => { const end = e.end_date || e.start_date; return !end || end >= today; });
+    if (live.length === 0) base.robots = { index: false, follow: true };
+  } catch { /* 查不到就維持可索引(保守) */ }
+  return base;
+}
 
 export default async function EventsPage() {
   const sb = await createClient();

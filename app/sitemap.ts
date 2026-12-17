@@ -15,11 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const enc = encodeURIComponent;
   const mk = (path: string, priority: number, changeFrequency: "daily" | "weekly" = "daily") => ({ url: `${BASE}${path}`, lastModified: now, changeFrequency, priority });
 
-  // 靜態頁(含「全台」分類總覽)
+  // 靜態頁(固定有內容的才無條件收;/events 與 /places/* 總覽改成「有資料才收」,見下方 try 區塊)
   const staticRoutes: MetadataRoute.Sitemap = [
-    "", "/trips", "/rentals", "/plan", "/stations", "/events",
-    "/places/food", "/places/activity", "/places/catering", "/places/attraction", "/places/parking",
-    "/about", "/contact", "/apply",
+    "", "/trips", "/rentals", "/plan", "/stations", "/about", "/contact", "/apply",
   ].map((p) => mk(p, p === "" ? 1 : 0.6));
 
   try {
@@ -74,7 +72,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const evs = (evR.data || []) as { id: string; slug?: string; updated_at?: string }[];
     const eventRoutes: MetadataRoute.Sitemap = evs.map((e) => ({ url: `${BASE}/events/${enc(e.slug || e.id)}`, lastModified: e.updated_at ? new Date(e.updated_at) : now, changeFrequency: "daily", priority: 0.6 }));
 
-    return [...staticRoutes, ...cityHubs, ...hotelLists, ...attrLists, ...foodLists, ...actLists, ...catLists, ...parkLists, ...itinLists, ...themeRoutes, ...stayRoutes, ...tripRoutes, ...entityRoutes, ...eventRoutes];
+    // 「全台」總覽頁:只在該分類真有資料時才收錄,避免收到空頁(/events 同理:有進行中活動才收)。
+    const overviewRoutes: MetadataRoute.Sitemap = [
+      ...(evs.length ? [mk("/events", 0.6)] : []),
+      ...(foods.length ? [mk("/places/food", 0.6)] : []),
+      ...(acts.length ? [mk("/places/activity", 0.6)] : []),
+      ...(cats.length ? [mk("/places/catering", 0.6)] : []),
+      ...(attrs.length ? [mk("/places/attraction", 0.6)] : []),
+      ...(parks.length ? [mk("/places/parking", 0.6)] : []),
+    ];
+
+    return [...staticRoutes, ...overviewRoutes, ...cityHubs, ...hotelLists, ...attrLists, ...foodLists, ...actLists, ...catLists, ...parkLists, ...itinLists, ...themeRoutes, ...stayRoutes, ...tripRoutes, ...entityRoutes, ...eventRoutes];
   } catch {
     return staticRoutes;
   }
