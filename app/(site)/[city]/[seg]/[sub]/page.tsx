@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getRoomsByRegion, STAY_THEMES } from "@/lib/rooms";
 import { isCity, ENTITY_KIND, stayHref, placeHref, getStayBySlug, getPlaceBySlug } from "@/lib/city";
+import { getStayRegions } from "@/lib/places";
 import { createPublicClient } from "@/lib/supabase/public";
 import { decodeParam } from "@/lib/slug";
 import RoomTile from "@/components/room-tile";
@@ -71,7 +72,14 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
     const description = (p.description || `位於${where}的${KIND_LABEL[kind]}「${p.name}」。偶宿 O! 整理地址、營業資訊與周邊住宿,帶你順路一起玩。`).slice(0, 150);
     const img = firstImg(p.image, p.images);
     const canonical = placeHref(kind, p.region, p.slug || p.id);
-    return { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical, type: "website", images: img ? [img] : undefined } };
+    const meta: Metadata = { title, description, alternates: { canonical }, openGraph: { title, description, url: canonical, type: "website", images: img ? [img] : undefined } };
+    // SEO 收斂(功能面):據點是住宿的「周邊配角」——只有「同地區有在賣的民宿」且「有實質描述」才開放索引;
+    // 否則 noindex,follow(站內照常當周邊顯示,不丟使用價值,也不讓脫鉤/薄頁拖累主題權重)。
+    const stayRegions = await getStayRegions();
+    const supported = !!p.region && stayRegions.includes(p.region);
+    const thin = (p.description || "").trim().length < 30;
+    if (!supported || thin) meta.robots = { index: false, follow: true };
+    return meta;
   }
 
   return { title: "找不到頁面" };

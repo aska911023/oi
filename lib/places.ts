@@ -29,6 +29,19 @@ export function getPlaceInitial(kind: PoiKind) {
   return unstable_cache(() => _placeInitial(kind), ["place-initial", kind], { tags: ["pois"], revalidate: 86400 })();
 }
 
+// 有在賣(已發布)民宿的地區集合 — 用來決定據點頁是否值得被索引(周邊要支撐住宿才收錄)
+async function _stayRegions(): Promise<string[]> {
+  if (!hasSupabase()) return [];
+  try {
+    const sb = createPublicClient();
+    const { data } = await sb.from("stays").select("region").eq("published", true).eq("approved", true).eq("visibility", "published");
+    return Array.from(new Set((data || []).map((r: { region: string | null }) => r.region).filter(Boolean))) as string[];
+  } catch { return []; }
+}
+export function getStayRegions() {
+  return unstable_cache(_stayRegions, ["stay-regions"], { tags: ["stays"], revalidate: 86400 })();
+}
+
 // 給行程規劃器用:某分類全部已發布(名稱/地區用)
 export async function getPublishedPlaces(kind: PoiKind): Promise<Place[]> {
   if (!hasSupabase()) return [];
