@@ -1,8 +1,15 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import VendorShareCard from "@/components/vendor-share-card";
 
 export const dynamic = "force-dynamic";
+
+// 業者自己的店家頁(據點類→公開路由 seg)
+const PLACE_SRC: { table: string; seg: string }[] = [
+  { table: "attractions", seg: "attraction" }, { table: "restaurants", seg: "restaurant" },
+  { table: "activities", seg: "activity" }, { table: "caterings", seg: "catering" }, { table: "parking_lots", seg: "parking" },
+];
 
 interface VStat { views: number; click_web: number; saves: number }
 
@@ -13,8 +20,8 @@ export default async function VendorHome() {
   const { data: profile } = await sb.from("profiles").select("display_name, full_name").eq("id", user.id).maybeSingle();
   const hi = profile?.display_name || profile?.full_name || "業主";
 
-  const { data: stays } = await sb.from("stays").select("id,published,approved,image").eq("owner_id", user.id);
-  const stayList = stays || [];
+  const { data: stays } = await sb.from("stays").select("id,published,approved,image,name,slug,region").eq("owner_id", user.id);
+  const stayList = (stays || []) as { id: string; published?: boolean; approved?: boolean; image?: string; name?: string; slug?: string; region?: string }[];
   const stayIds = stayList.map((s) => s.id);
   const [{ data: bks }, { data: statsData }, { data: ads }] = await Promise.all([
     stayIds.length ? sb.from("bookings").select("status").in("stay_id", stayIds) : Promise.resolve({ data: [] }),
@@ -28,6 +35,20 @@ export default async function VendorHome() {
   const notLive = stayList.filter((s) => s.approved === false || !s.published).length;
   const adsPending = ((ads as { status: string }[]) || []).filter((a) => a.status === "pending").length;
   const sum = ((statsData as VStat[]) || []).reduce((a, r) => ({ views: a.views + r.views, click_web: a.click_web + r.click_web, saves: a.saves + r.saves }), { views: 0, click_web: 0, saves: 0 });
+
+  // 分享帶客:蒐集業者自己「已上架」的店家公開頁(民宿 + 據點),供後台一鍵分享
+  const enc = encodeURIComponent;
+  const shareItems: { name: string; path: string }[] = stayList
+    .filter((s) => s.published && s.region)
+    .map((s) => ({ name: s.name || "我的民宿", path: `/${enc(s.region!)}/hotel/${enc(s.slug || s.id)}` }));
+  const placeResults = await Promise.all(
+    PLACE_SRC.map(({ table }) => sb.from(table).select("id,slug,region,name").eq("owner_id", user.id).eq("published", true)),
+  );
+  PLACE_SRC.forEach(({ seg }, i) => {
+    for (const p of ((placeResults[i].data || []) as { id: string; slug?: string; region?: string; name?: string }[])) {
+      if (p.region) shareItems.push({ name: p.name || "我的店家", path: `/${enc(p.region)}/${seg}/${enc(p.slug || p.id)}` });
+    }
+  });
 
   const todos: { icon: string; text: string; href: string; urgent?: boolean }[] = [];
   if (pendingConfirm) todos.push({ icon: "📩", text: `${pendingConfirm} 筆新訂單待確認`, href: "/vendor/bookings", urgent: true });
@@ -72,6 +93,9 @@ export default async function VendorHome() {
           </div>
         )}
       </section>
+
+      {/* 分享帶客(有上架的店家頁才顯示) */}
+      <VendorShareCard items={shareItems} />
 
       {/* 還沒民宿 → 大 CTA */}
       {stayList.length === 0 && (
