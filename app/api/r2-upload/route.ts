@@ -40,9 +40,16 @@ export async function POST(req: NextRequest) {
   const endpoint = `https://${acct}.r2.cloudflarestorage.com/${bucket}/${key}`;
   const put = await aws.fetch(endpoint, {
     method: "PUT", body,
-    headers: { "content-type": mime, "cache-control": "public, max-age=2592000, immutable" },
+    // ★明設 content-length:R2 不收 chunked 上傳,缺長度會回 411 Length Required。
+    //   aws4fetch 建 Request 帶 duplex:'half',在 Vercel runtime 會把 body 串成 chunked;
+    //   content-length 屬 aws4fetch 的 UNSIGNABLE_HEADERS(不進簽章),明設只強制固定長度、不影響簽章。
+    headers: { "content-type": mime, "content-length": String(body.length), "cache-control": "public, max-age=2592000, immutable" },
   });
-  if (!put.ok) return NextResponse.json({ error: "上傳失敗(R2 " + put.status + ")" }, { status: 502 });
+  if (!put.ok) {
+    const detail = await put.text().catch(() => "");
+    console.error("[r2-upload] PUT failed", put.status, detail.slice(0, 300));
+    return NextResponse.json({ error: "上傳失敗(R2 " + put.status + ")" }, { status: 502 });
+  }
 
   // 回傳 Supabase 格式網址:imgUrl 會改寫成圖片 Worker → Worker 從 R2 讀到同一個 key
   return NextResponse.json({ url: `${SUPA_PUBLIC}/site/${path}` });
