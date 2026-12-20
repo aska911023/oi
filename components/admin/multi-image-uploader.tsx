@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { compressImage } from "@/lib/img";
+import { compressImage, imgUrl } from "@/lib/img";
 
 // 多張圖片上傳(第一張為封面)。上傳到 site bucket;也可貼網址新增。
 export default function MultiImageUploader({
@@ -81,7 +81,7 @@ export default function MultiImageUploader({
           {imgs.map((src, i) => (
             <div className={"miu-cell" + (i === 0 ? " cover" : "")} key={src + i}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt="" />
+              <img src={imgUrl(src)} alt="" />
               {i === 0 && <span className="miu-badge">封面</span>}
               <div className="miu-ops">
                 <button type="button" title="往前" onClick={() => move(i, -1)} disabled={i === 0}>‹</button>

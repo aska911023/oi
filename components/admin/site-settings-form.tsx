@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { logAdmin } from "@/lib/admin-log";
 import BlocksRender from "@/components/blocks-render";
 import { revalidateSettings } from "@/app/actions";
+import { imgUrl } from "@/lib/img";
 import type { SiteSettings, Block, BlockType, AlignChoice, FontChoice } from "@/lib/site-settings-types";
 
 const ALIGN: [AlignChoice, string][] = [["left", "靠左"], ["center", "置中"], ["right", "靠右"]];
@@ -131,7 +132,7 @@ export default function SiteSettingsForm({ initial }: { initial: SiteSettings })
 
   const ImgField = ({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) => (
     <div className="img-ctl">
-      <div className="img-thumb">{value ? <img src={value} alt="" /> : <span>空</span>}</div>
+      <div className="img-thumb">{value ? <img src={imgUrl(value)} alt="" /> : <span>空</span>}</div>
       <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
         {uploadingId === id ? "上傳中…" : value ? "更換" : "選檔上傳"}
         <input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingId !== null}
@@ -358,7 +359,7 @@ export default function SiteSettingsForm({ initial }: { initial: SiteSettings })
         </div>
         <div className="field"><label>頁首 Logo(左上角;留空用預設 O!)</label>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {s.logo_image && <img src={s.logo_image} alt="logo" style={{ height: s.logo_size }} />}
+            {s.logo_image && <img src={imgUrl(s.logo_image)} alt="logo" style={{ height: s.logo_size }} />}
             <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
               {uploadingId === "logo" ? "上傳中…" : s.logo_image ? "更換" : "選檔上傳"}
               <input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingId !== null}
@@ -373,7 +374,7 @@ export default function SiteSettingsForm({ initial }: { initial: SiteSettings })
         </div>
         <div className="field"><label>頁尾 Logo(網站最下方;留空則沿用頁首 Logo)</label>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {s.footer_logo_image && <img src={s.footer_logo_image} alt="footer logo" style={{ height: s.footer_logo_size }} />}
+            {s.footer_logo_image && <img src={imgUrl(s.footer_logo_image)} alt="footer logo" style={{ height: s.footer_logo_size }} />}
             <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
               {uploadingId === "footer-logo" ? "上傳中…" : s.footer_logo_image ? "更換" : "選檔上傳"}
               <input type="file" accept="image/*" style={{ display: "none" }} disabled={uploadingId !== null}

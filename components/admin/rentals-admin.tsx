@@ -7,6 +7,7 @@ import { GEOGRAPHIC_AREAS, RENTAL_TAGS } from "@/lib/data";
 import { revalidateRentals } from "@/app/actions";
 import RentalPlansEditor from "@/components/admin/rental-plans-editor";
 import MultiImageUploader from "@/components/admin/multi-image-uploader";
+import { imgUrl } from "@/lib/img";
 import type { RentalShop } from "@/lib/types";
 
 const REGIONS = GEOGRAPHIC_AREAS.flatMap((a) => a.regions);
@@ -196,7 +197,7 @@ export default function RentalsAdmin({ initial, ownerId }: { initial: RentalShop
               <div><label>經度 lng(選填)</label><input value={form.lng ?? ""} onChange={(e) => setForm({ ...form, lng: e.target.value === "" ? null : Number(e.target.value) })} /></div>
               <div className="wide"><label>圖片</label>
                 <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                  {form.image && <img src={form.image} alt="" style={{ height: 44, borderRadius: 8 }} />}
+                  {form.image && <img src={imgUrl(form.image)} alt="" style={{ height: 44, borderRadius: 8 }} />}
                   <label className="btn btn-ghost btn-sm" style={{ cursor: "pointer" }}>
                     {uploading ? "上傳中…" : form.image ? "更換" : "選檔上傳"}
                     <input type="file" accept="image/*" style={{ display: "none" }} disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
