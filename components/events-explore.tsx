@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { GEOGRAPHIC_AREAS } from "@/lib/data";
@@ -42,7 +43,7 @@ function Card({ e }: { e: EventItem }) {
           📍 {e.region}{e.town ? " · " + e.town : ""}{e.start_time ? `　🕒 ${e.start_time}` : ""}{range && <span>{range}</span>}
         </div>
       </div>
-      {e.image && <img src={e.image} alt="" style={{ flex: "none", width: 84, height: 84, objectFit: "cover", borderRadius: 10 }} />}
+      {e.image && <img src={imgUrl(e.image)} alt="" style={{ flex: "none", width: 84, height: 84, objectFit: "cover", borderRadius: 10 }} />}
     </Link>
   );
 }

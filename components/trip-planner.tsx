@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { promptLogin } from "@/lib/login-gate";
@@ -314,7 +315,7 @@ export default function TripPlanner({ stays, rooms, attractions, foods, parkings
                           <div className="ti-name">{it.name}</div>
                           <input className="ti-note" value={it.note || ""} onChange={(e) => updateItem(it.id, { note: e.target.value })} placeholder="備註(選填)" />
                           <div className="ti-photo">
-                            {it.image && <img src={it.image} alt="" />}
+                            {it.image && <img src={imgUrl(it.image)} alt="" />}
                             <label className="lnk" style={{ cursor: "pointer" }}>
                               {imgBusy === it.id ? "上傳中…" : it.image ? "換照片" : "＋ 照片"}
                               <input type="file" accept="image/*" style={{ display: "none" }} disabled={imgBusy !== null}
@@ -370,7 +371,7 @@ export default function TripPlanner({ stays, rooms, attractions, foods, parkings
                 {itemsOfDay(d).map((it) => (
                   <li key={it.id}>
                     <span className="tp-time">{it.time || "彈性"}</span> [{TRIP_ITEM_LABEL[it.type]}] {it.name}{it.note ? ` — ${it.note}` : ""}
-                    {it.image && <img className="tp-img" src={it.image} alt="" />}
+                    {it.image && <img className="tp-img" src={imgUrl(it.image)} alt="" />}
                   </li>
                 ))}
               </ul>

@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logAdmin } from "@/lib/admin-log";
@@ -131,7 +132,7 @@ export default function EventsAdmin({ initial, mode, ownerId, plans = [] }: {
               const st = statusOf(h);
               return (
                 <tr key={h.id}>
-                  <td>{h.image ? <img className="athumb" src={h.image} alt="" /> : <div className="athumb" />}</td>
+                  <td>{h.image ? <img className="athumb" src={imgUrl(h.image)} alt="" /> : <div className="athumb" />}</td>
                   <td><b>{h.title}</b>{h.featured && <span className="pill feat" style={{ marginLeft: 8 }}>精選</span>}{h.is_free && <span className="pill" style={{ marginLeft: 6 }}>免費</span>}</td>
                   <td>{h.category}</td>
                   <td>{h.region}{h.town ? " · " + h.town : ""}</td>

@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/img";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -124,7 +125,7 @@ export default async function TripDetail({ params }: { params: Promise<{ id: str
                         ? <Link href={itemHref(it)!} className="tv-name tv-link">{it.name}</Link>
                         : <span className="tv-name">{it.name}</span>}
                       {it.note && <span className="tv-note">— {it.note}</span>}
-                      {it.image && <img className="tv-img" src={it.image} alt="" />}
+                      {it.image && <img className="tv-img" src={imgUrl(it.image)} alt="" />}
                     </li>
                   ))}
                 </ul>

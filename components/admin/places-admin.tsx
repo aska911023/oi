@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logAdmin } from "@/lib/admin-log";
@@ -237,7 +238,7 @@ export default function PlacesAdmin({ initial, kind, ownerId, ownersInitial = []
             {filtered.map((p) => (
               <tr key={p.id}>
                 <td><input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSel(p.id)} /></td>
-                <td>{p.image ? <img className="athumb" src={p.image} alt="" /> : <div className="athumb" />}</td>
+                <td>{p.image ? <img className="athumb" src={imgUrl(p.image)} alt="" /> : <div className="athumb" />}</td>
                 <td><b>{p.name}</b>{p.featured && <span className="pill feat" style={{ marginLeft: 8 }}>精選</span>}</td>
                 <td>{p.region}{p.town ? " · " + p.town : ""}</td>
                 <td style={{ maxWidth: 260, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.address || "—"}</td>

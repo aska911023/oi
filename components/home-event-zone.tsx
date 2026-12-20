@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -40,7 +41,7 @@ export default function HomeEventZone() {
 
   const Inner = (
     <div style={{ position: "relative", width: "100%", aspectRatio: "16 / 6", minHeight: 150, borderRadius: 16, overflow: "hidden", background: "#0f4a42" }}>
-      <img src={cur.image} alt={cur.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      <img src={imgUrl(cur.image)} alt={cur.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "34px 22px 18px", background: "linear-gradient(transparent, rgba(0,0,0,.6))", color: "#fff" }}>
         <span style={{ fontSize: 11, letterSpacing: 1, background: "rgba(0,0,0,.4)", padding: "2px 9px", borderRadius: 20 }}>廣告</span>
         {cur.title && <div style={{ fontWeight: 700, fontSize: 19, marginTop: 8 }}>{cur.title}</div>}

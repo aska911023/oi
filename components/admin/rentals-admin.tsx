@@ -140,7 +140,7 @@ export default function RentalsAdmin({ initial, ownerId }: { initial: RentalShop
             {filtered.length === 0 && <tr><td colSpan={6} className="empty-row">還沒有租車店,點右上「新增租車店」。</td></tr>}
             {filtered.map((s) => (
               <tr key={s.id}>
-                <td>{s.image ? <img className="athumb" src={s.image} alt="" /> : <div className="athumb" />}</td>
+                <td>{s.image ? <img className="athumb" src={imgUrl(s.image)} alt="" /> : <div className="athumb" />}</td>
                 <td><b>{s.name}</b>{s.featured && <span className="pill feat" style={{ marginLeft: 8 }}>精選</span>}</td>
                 <td>{s.region}{s.town ? " · " + s.town : ""}</td>
                 <td>{s.phone || "—"}</td>

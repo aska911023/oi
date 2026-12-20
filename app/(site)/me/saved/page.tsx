@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/img";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +28,7 @@ function Section({ title, items, href }: { title: string; items: Saved[]; href: 
         {items.map((p) => (
           <Link key={p.id} href={href(p.id)} className="card">
             <div className={"photo" + (p.image ? "" : " noimg")}>
-              {p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <div className="photo-ph" />}
+              {p.image ? <img src={imgUrl(p.image)} alt={p.name} loading="lazy" /> : <div className="photo-ph" />}
             </div>
             <div className="card-body">
               <div className="card-eyebrow">{p.region}{p.town ? " · " + p.town : ""}</div>
@@ -106,7 +107,7 @@ export default async function SavedPage() {
                 {stays.map((s) => (
                   <Link key={s.id} href={`/stay/${s.id}`} className="card">
                     <div className={"photo" + (s.image ? "" : " noimg")}>
-                      {s.image ? <img src={s.image} alt={s.name} loading="lazy" /> : <div className="photo-ph" />}
+                      {s.image ? <img src={imgUrl(s.image)} alt={s.name} loading="lazy" /> : <div className="photo-ph" />}
                     </div>
                     <div className="card-body">
                       <div className="card-eyebrow">{s.region} · {s.town}<span className="dot" />{s.category}</div>

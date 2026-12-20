@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useMemo, useState } from "react";
 
 export interface Vendor {
@@ -107,7 +108,7 @@ export default function PartnersBoard({ vendors, stays }: { vendors: Vendor[]; s
                   {(byOwner[view.owner_id] || []).length === 0 && <tr><td colSpan={8} className="empty-row">尚未綁定民宿。</td></tr>}
                   {(byOwner[view.owner_id] || []).map((s) => (
                     <tr key={s.id}>
-                      <td>{s.image ? <img className="athumb" src={s.image} alt="" /> : <div className="athumb" />}</td>
+                      <td>{s.image ? <img className="athumb" src={imgUrl(s.image)} alt="" /> : <div className="athumb" />}</td>
                       <td><b>{s.name}</b></td>
                       <td style={{ whiteSpace: "nowrap" }}>{s.category || "—"}</td>
                       <td style={{ whiteSpace: "nowrap" }}>{s.region || ""}{s.town ? "・" + s.town : ""}</td>

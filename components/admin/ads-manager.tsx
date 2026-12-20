@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { GEOGRAPHIC_AREAS } from "@/lib/data";
@@ -104,7 +105,7 @@ export default function AdsManager({ initial, mode, ownerId, plans = [] }: {
               const st = STATUS[a.status] || { label: a.status, pill: "draft" };
               return (
                 <tr key={a.id}>
-                  <td>{a.image ? <img className="athumb" src={a.image} alt="" /> : <div className="athumb" />}</td>
+                  <td>{a.image ? <img className="athumb" src={imgUrl(a.image)} alt="" /> : <div className="athumb" />}</td>
                   <td><b>{a.title}</b>{a.link_url && <div style={{ fontSize: 11, color: "var(--muted)", maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.link_url}</div>}</td>
                   <td>{a.region === "all" ? "全站" : a.region}</td>
                   <td>{tierName(a.tier)}</td>

@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -38,7 +39,7 @@ export default function AdCarousel({ region }: { region?: string | null }) {
   const cur = ads[i];
   const Inner = (
     <div style={{ position: "relative", width: "100%", aspectRatio: "4 / 1", minHeight: 120, borderRadius: 14, overflow: "hidden", background: "#0f4a42" }}>
-      <img src={cur.image} alt={cur.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      <img src={imgUrl(cur.image)} alt={cur.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       {cur.title && (
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "22px 20px 14px", background: "linear-gradient(transparent, rgba(0,0,0,.55))", color: "#fff", fontWeight: 700, fontSize: 16 }}>{cur.title}</div>
       )}

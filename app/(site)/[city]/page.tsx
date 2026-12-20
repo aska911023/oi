@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/img";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -31,7 +32,7 @@ function placeCards(city: string, singular: string, items: Place[]) {
   return (
     <div className="cards">
       {items.map((p) => {
-        const img = (p.images && p.images[0]) || p.image || "";
+        const img = imgUrl((p.images && p.images[0]) || p.image || "");
         return (
           <div className="card-wrap" key={p.id}>
             <Link href={`/${enc(city)}/${singular}/${enc(p.slug || p.id)}`} className="card">

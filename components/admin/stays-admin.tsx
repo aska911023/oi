@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logAdmin as writeAdminLog } from "@/lib/admin-log";
@@ -375,7 +376,7 @@ export default function StaysAdmin({ initial, ownerId, bdInitial = [], ownersIni
             {sorted.map((s) => (
               <tr key={s.id}>
                 {isAdminView && <td><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggleSel(s.id)} /></td>}
-                <td>{s.image ? <img className="athumb" src={s.image} alt="" /> : <div className="athumb" />}</td>
+                <td>{s.image ? <img className="athumb" src={imgUrl(s.image)} alt="" /> : <div className="athumb" />}</td>
                 <td><b>{s.name}</b>{pinnedStayIds.has(s.id) && <span className="pill feat" style={{ marginLeft: 8 }}>置頂</span>}</td>
                 <td>{s.region} · {s.town}</td>
                 <td>{s.category}</td>

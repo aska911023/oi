@@ -1,5 +1,6 @@
 "use client";
 
+import { imgUrl } from "@/lib/img";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { GEOGRAPHIC_AREAS } from "@/lib/data";
@@ -182,7 +183,7 @@ export default function VouchersAdmin({ initial, mode = "admin" }: { initial: Vo
             {list.length === 0 && <tr><td colSpan={11} className="empty-row">還沒有票券,點「新增票券」建立。</td></tr>}
             {list.map((v) => (
               <tr key={v.id}>
-                <td>{v.image ? <img className="athumb" src={v.image} alt="" /> : <div className="athumb" />}</td>
+                <td>{v.image ? <img className="athumb" src={imgUrl(v.image)} alt="" /> : <div className="athumb" />}</td>
                 <td><b>{v.title}</b>{v.subtitle ? <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.subtitle}</div> : null}</td>
                 <td>{v.store_name}<div style={{ fontSize: 12, color: "var(--muted)" }}>{v.region || ""}</div></td>
                 <td style={{ fontSize: 12.5 }}>{v.claim_from || "—"} ~ {v.claim_to || "—"}</td>

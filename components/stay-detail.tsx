@@ -1,3 +1,4 @@
+import { imgUrl } from "@/lib/img";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import SaveButton from "@/components/save-button";
@@ -144,7 +145,7 @@ export default async function StayDetail({ stay: s }: { stay: Stay }) {
             <div style={{ display: "grid", gap: 12 }}>
               {promos.map((p) => (
                 <div key={p.id} style={{ display: "flex", gap: 14, border: "1px solid var(--border)", borderRadius: 14, overflow: "hidden", background: "var(--surface-2)" }}>
-                  {p.image && <img src={p.image} alt={p.title} style={{ width: 128, minWidth: 128, height: 128, objectFit: "cover" }} />}
+                  {p.image && <img src={imgUrl(p.image)} alt={p.title} style={{ width: 128, minWidth: 128, height: 128, objectFit: "cover" }} />}
                   <div style={{ padding: "12px 14px", flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       {p.badge && <span className="pill feat" style={{ fontSize: 11 }}>{p.badge}</span>}
