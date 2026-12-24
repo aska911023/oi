@@ -11,3 +11,4 @@ export async function revalidateTrips() { revalidatePath("/trips"); }
 export async function revalidateRentals() { revalidatePath("/rentals"); }
 export async function revalidateEvents() { revalidatePath("/events"); }
 export async function revalidateVouchers() { updateTag("vouchers"); revalidatePath("/vouchers"); }
+export async function revalidateCircles() { updateTag("circles"); updateTag("vouchers"); revalidatePath("/vouchers"); }

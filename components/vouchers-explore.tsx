@@ -11,7 +11,7 @@ import type { Voucher } from "@/lib/vouchers";
 const KIND_LABEL: Record<string, string> = { stay: "民宿", restaurant: "餐廳", activity: "體驗", catering: "外燴" };
 const ymd = (s: string | null) => (s ? s.replace(/-/g, "/").slice(5) : "");
 
-export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
+export default function VouchersExplore({ vouchers, heading = "票券", intro = "免費好康券——領了到店出示給店員看就能用。一宿一圈,順路就有優惠 🎟️", hideTabs = false }: { vouchers: Voucher[]; heading?: string; intro?: string; hideTabs?: boolean }) {
   const regions = useMemo(() => Array.from(new Set(vouchers.map((v) => v.region).filter(Boolean))) as string[], [vouchers]);
   const [region, setRegion] = useState("");
   const list = region ? vouchers.filter((v) => v.region === region) : vouchers;
@@ -33,9 +33,9 @@ export default function VouchersExplore({ vouchers }: { vouchers: Voucher[] }) {
 
   return (
     <main className="shell" style={{ paddingTop: 92, paddingBottom: 60 }}>
-      <EventTabs />
-      <h1 className="serif" style={{ fontSize: 30, marginBottom: 6 }}>票券</h1>
-      <p style={{ color: "var(--text-2)", marginBottom: 18 }}>免費好康券——領了到店出示給店員看就能用。一宿一圈,順路就有優惠 🎟️</p>
+      {!hideTabs && <EventTabs />}
+      <h1 className="serif" style={{ fontSize: 30, marginBottom: 6 }}>{heading}</h1>
+      <p style={{ color: "var(--text-2)", marginBottom: 18 }}>{intro}</p>
 
       {regions.length > 0 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>

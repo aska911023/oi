@@ -25,6 +25,7 @@ const TOP = [
   { href: "/admin/partnerships", label: "異業合作" },
   { href: "/admin/events", label: "活動" },
   { href: "/admin/vouchers", label: "票券" },
+  { href: "/admin/circles", label: "好康圈" },
   { href: "/admin/ads", label: "活動廣告" },
   { href: "/admin/creators", label: "創作者" },
   { href: "/admin/plans", label: "方案設定" },
