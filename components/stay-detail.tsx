@@ -18,7 +18,7 @@ import ShareStayButton from "@/components/share-stay-button";
 import MediaEmbed from "@/components/media-embed";
 import PlacesMap from "@/components/places-map";
 import AddToTrip from "@/components/add-to-trip";
-import { breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, faqLd, ldScript } from "@/lib/seo";
 import { getSiteSettings } from "@/lib/site-settings";
 import type { Stay, RoomType } from "@/lib/types";
 
@@ -91,10 +91,29 @@ export default async function StayDetail({ stay: s }: { stay: Stay }) {
     { name: s.name, path: `/${enc(s.region)}/hotel/${enc(s.slug || s.id)}` },
   ]);
 
+  // per-stay FAQ:只放「有資料」的問答(LLM 最愛直接引用具體問答)—— AEO/GEO。
+  // 不確定的(寵物/停車/包棟)只在資料明確時才斷言「可以」,沒資料就不列,避免講錯。
+  const amenStr = amenities.join(" ");
+  const hasPet = /寵物|毛小孩/.test(amenStr + " " + (s.category || ""));
+  const hasParking = /停車|車位/.test(amenStr);
+  const isWhole = /包棟/.test((s.category || "") + " " + amenStr);
+  const contactWays = [s.website ? "官網" : "", s.line_url ? "官方 LINE" : ""].filter(Boolean).join(" / ") || "民宿公告的聯絡方式";
+  const stayFaqs: { q: string; a: string }[] = [
+    { q: `${s.name}怎麼訂房?`, a: `偶宿 O! 不經手訂房、不收服務費。可透過${contactWays}直接聯繫${s.name}訂房,房價與空房以民宿公告為準。` },
+  ];
+  if (s.check_in || s.check_out) stayFaqs.push({ q: `${s.name}入住與退房時間?`, a: `${s.check_in ? `入住 ${s.check_in} 後` : ""}${s.check_in && s.check_out ? "、" : ""}${s.check_out ? `退房 ${s.check_out} 前` : ""}。實際以民宿現場公告為準。` });
+  if (minPrice) stayFaqs.push({ q: `${s.name}房價大約多少?`, a: `房價約 NT$${minPrice.toLocaleString()} 起,實際依房型、入住日期與人數而定。` });
+  if (isWhole) stayFaqs.push({ q: `${s.name}可以包棟嗎?`, a: `可以,${s.name}提供包棟方案,適合家庭、朋友或團體入住。` });
+  if (hasPet) stayFaqs.push({ q: `${s.name}可以帶寵物嗎?`, a: `${s.name}為寵物友善民宿,建議訂房時先向民宿確認寵物入住規定。` });
+  if (hasParking) stayFaqs.push({ q: `${s.name}有停車位嗎?`, a: `有提供停車,詳細車位數與方式請於訂房時向民宿確認。` });
+  if (s.region || s.town || s.address) stayFaqs.push({ q: `${s.name}在哪裡?`, a: `位於${s.region || ""}${s.town || ""}${s.address ? `(${s.address})` : ""}的${s.category || "民宿"}。` });
+  const faqLdObj = faqLd(stayFaqs);
+
   return (
     <main className="shell" style={{ paddingTop: 100, paddingBottom: 70, maxWidth: 860 }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(crumbLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(faqLdObj) }} />
       <BackLink fallback={`/${enc(s.region)}/hotels`} label="← 返回" />
 
       <div className="shop">
@@ -180,6 +199,13 @@ export default async function StayDetail({ stay: s }: { stay: Stay }) {
           <div className="shop-block">
             <h2 className="serif shop-h">設施 / 服務</h2>
             <div className="m-amenities">{amenities.map((a) => <span key={a} className="am-chip">{a}</span>)}</div>
+          </div>
+        )}
+
+        {stayFaqs.length > 0 && (
+          <div className="shop-block">
+            <h2 className="serif shop-h">常見問題</h2>
+            {stayFaqs.map((f, i) => <details className="faq-item" key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}
           </div>
         )}
 

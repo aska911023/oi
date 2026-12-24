@@ -6,6 +6,8 @@ import { isCity, ENTITY_KIND, stayHref, placeHref, getStayBySlug, getPlaceBySlug
 import { getStayRegions } from "@/lib/places";
 import { createPublicClient } from "@/lib/supabase/public";
 import { decodeParam } from "@/lib/slug";
+import { itemListLd, ldScript } from "@/lib/seo";
+import { imgUrl } from "@/lib/img";
 import RoomTile from "@/components/room-tile";
 import StayDetail from "@/components/stay-detail";
 import PlaceDetail from "@/components/place-detail";
@@ -96,8 +98,22 @@ export default async function CityEntityPage({ params }: { params: Promise<{ cit
     const t = themeByCat(slug);
     if (!t) notFound();
     const { rooms, total } = await getRoomsByRegion(city, t.cat);
+    // ItemList:主題長尾頁(如「宜蘭包棟民宿」)排名清單,給 AI / Google 引用
+    const tseen = new Set<string>();
+    const themeItems: { name: string; url: string; image?: string }[] = [];
+    for (const r of rooms) {
+      if (tseen.has(r.stay_id)) continue;
+      tseen.add(r.stay_id);
+      themeItems.push({
+        name: r.stay_name,
+        url: stayHref(r.region, r.stay_slug || r.stay_id),
+        image: imgUrl((r.images && r.images[0]) || r.image || "") || undefined,
+      });
+    }
+    const themeLd = themeItems.length ? itemListLd(`${city}${t.name}推薦`, themeItems) : null;
     return (
       <main className="shell" style={{ paddingTop: 100, paddingBottom: 70 }}>
+        {themeLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(themeLd) }} />}
         <nav className="card-eyebrow" style={{ marginBottom: 10 }}>
           <Link href="/" className="lnk">偶宿 O!</Link> · <Link href={`/${encodeURIComponent(city)}`} className="lnk">{city}</Link> · <Link href={`/${encodeURIComponent(city)}/hotels`} className="lnk">住宿</Link>
         </nav>

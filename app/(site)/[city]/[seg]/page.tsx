@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getRoomsByRegion, STAY_THEMES } from "@/lib/rooms";
-import { isCity, CITIES, SECTIONS, SECTION_SET, getCityPlaces, getCityTrips, getCityMapPoints, type Section } from "@/lib/city";
+import { isCity, CITIES, SECTIONS, SECTION_SET, getCityPlaces, getCityTrips, getCityMapPoints, placeHref, type Section } from "@/lib/city";
 import { decodeParam } from "@/lib/slug";
 import { itemListLd, ldScript } from "@/lib/seo";
 import { imgUrl } from "@/lib/img";
@@ -65,7 +65,6 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
   if (section === "hotels") {
     const { rooms, total } = await getRoomsByRegion(city);
     const faqs = faqHotels(city, total);
-    const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
     // ItemList:讓 AI / Google 把這排民宿當「有序清單」引用(依 stay 去重,連到民宿頁)
     const seen = new Set<string>();
     const stayItems: { name: string; url: string; image?: string }[] = [];
@@ -88,6 +87,9 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
     const factLine = prices.length
       ? `房價約 NT$${minP.toLocaleString()} 起${maxP > minP ? `(至 NT$${maxP.toLocaleString()})` : ""}${maxCap ? `,最多可住 ${maxCap} 人` : ""}${wholeCount ? `,其中 ${wholeCount} 間可包棟` : ""}。`
       : "";
+    // FAQ 用真資料補一題(房價/人數/包棟),再組 FAQPage
+    if (prices.length) faqs.push({ q: `${city}民宿房價大概多少?可住幾人?`, a: `目前收錄的${city}民宿房價約 NT$${minP.toLocaleString()} 起,最多可住 ${maxCap} 人${wholeCount ? `,其中 ${wholeCount} 間可包棟` : ""}。實際房價依房型、入住日期與人數而定。` });
+    const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
     return (
       <main className="shell" style={{ paddingTop: 100, paddingBottom: 70 }}>
         {cityCrumb(city)}
@@ -154,8 +156,16 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
   const kind = SEG_META[section].kind as PoiKind;
   const [{ places, total }, points] = await Promise.all([getCityPlaces(kind, city), getCityMapPoints(kind, city)]);
   const word = SEG_META[section].word;
+  // ItemList:讓 AI / Google 把這排景點/餐廳當有序清單引用(連到各自詳情頁)
+  const placeItems = places.map((p) => ({
+    name: p.name,
+    url: placeHref(kind, p.region, p.slug || p.id),
+    image: imgUrl((p.images && p.images[0]) || p.image || "") || undefined,
+  }));
+  const placesLd = placeItems.length ? itemListLd(`${city}${word}推薦`, placeItems) : null;
   return (
     <main>
+      {placesLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(placesLd) }} />}
       <div className="shell" style={{ paddingTop: 100 }}>
         {cityCrumb(city)}
         <h1 className="serif" style={{ fontSize: 30, marginBottom: 8 }}>{city}{word}推薦</h1>
