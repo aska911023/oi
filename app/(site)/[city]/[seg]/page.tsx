@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getRoomsByRegion, STAY_THEMES } from "@/lib/rooms";
 import { isCity, CITIES, SECTIONS, SECTION_SET, getCityPlaces, getCityTrips, getCityMapPoints, type Section } from "@/lib/city";
 import { decodeParam } from "@/lib/slug";
+import { itemListLd, ldScript } from "@/lib/seo";
+import { imgUrl } from "@/lib/img";
 import RoomTile from "@/components/room-tile";
 import PlacesExplore from "@/components/places-explore";
 import TripCard from "@/components/trip-card";
@@ -64,6 +66,28 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
     const { rooms, total } = await getRoomsByRegion(city);
     const faqs = faqHotels(city, total);
     const faqLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
+    // ItemList:讓 AI / Google 把這排民宿當「有序清單」引用(依 stay 去重,連到民宿頁)
+    const seen = new Set<string>();
+    const stayItems: { name: string; url: string; image?: string }[] = [];
+    for (const r of rooms) {
+      if (seen.has(r.stay_id)) continue;
+      seen.add(r.stay_id);
+      stayItems.push({
+        name: r.stay_name,
+        url: `/${encodeURIComponent(r.region)}/hotel/${encodeURIComponent(r.stay_slug || r.stay_id)}`,
+        image: imgUrl((r.images && r.images[0]) || r.image || "") || undefined,
+      });
+    }
+    const listLd = itemListLd(`${city}民宿推薦`, stayItems);
+    // 可提取的事實摘要(LLM 引用事實、不引用形容詞;以目前收錄房型推算)
+    const prices = rooms.map((r) => r.price).filter((p) => p > 0);
+    const minP = prices.length ? Math.min(...prices) : 0;
+    const maxP = prices.length ? Math.max(...prices) : 0;
+    const maxCap = rooms.reduce((m, r) => Math.max(m, r.capacity || 0), 0);
+    const wholeCount = new Set(rooms.filter((r) => r.kind === "whole").map((r) => r.stay_id)).size;
+    const factLine = prices.length
+      ? `房價約 NT$${minP.toLocaleString()} 起${maxP > minP ? `(至 NT$${maxP.toLocaleString()})` : ""}${maxCap ? `,最多可住 ${maxCap} 人` : ""}${wholeCount ? `,其中 ${wholeCount} 間可包棟` : ""}。`
+      : "";
     return (
       <main className="shell" style={{ paddingTop: 100, paddingBottom: 70 }}>
         {cityCrumb(city)}
@@ -71,6 +95,7 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
         <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginBottom: 26 }}>
           精選 {total} 間{city}民宿,涵蓋<b>包棟</b>、<b>親子友善</b>、<b>海景度假</b>與<b>設計旅宿</b>。偶宿 O! 直接帶你前往民宿官方訂房管道(官網 / LINE),不經手訂房、不收服務費。
         </p>
+        {factLine && <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginTop: -16, marginBottom: 26, fontWeight: 600 }}>{factLine}</p>}
         {rooms.length === 0 ? (
           <div className="empty">{city}目前還沒有上架的民宿。<Link href="/" style={{ color: "var(--green)", textDecoration: "underline" }}>看看其他地區 →</Link></div>
         ) : (
@@ -93,7 +118,8 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
           </div>
         </section>
         <CitySeoLinks city={city} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(faqLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(listLd) }} />
       </main>
     );
   }

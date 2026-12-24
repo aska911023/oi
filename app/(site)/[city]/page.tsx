@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getRoomsByRegion } from "@/lib/rooms";
 import { isCity, CITIES, SECTIONS, getCityPlaces, getCityAllPoints } from "@/lib/city";
-import { breadcrumbLd } from "@/lib/seo";
+import { breadcrumbLd, itemListLd, ldScript } from "@/lib/seo";
 import { decodeParam } from "@/lib/slug";
 import RoomTile from "@/components/room-tile";
 import PlacesMap from "@/components/places-map";
@@ -65,10 +65,28 @@ export default async function CityHub({ params }: { params: Promise<{ city: stri
   ]);
   const others = CITIES.filter((c) => c !== city);
   const crumbLd = breadcrumbLd([{ name: "偶宿 O!", path: "/" }, { name: city, path: `/${enc(city)}` }]);
+  // 住宿 ItemList(依 stay 去重,連民宿頁)+ 可提取事實摘要 —— AEO/GEO 用
+  const seen = new Set<string>();
+  const stayItems: { name: string; url: string; image?: string }[] = [];
+  for (const r of rooms) {
+    if (seen.has(r.stay_id)) continue;
+    seen.add(r.stay_id);
+    stayItems.push({
+      name: r.stay_name,
+      url: `/${enc(r.region)}/hotel/${enc(r.stay_slug || r.stay_id)}`,
+      image: imgUrl((r.images && r.images[0]) || r.image || "") || undefined,
+    });
+  }
+  const listLd = stayItems.length ? itemListLd(`${city}熱門住宿`, stayItems) : null;
+  const prices = rooms.map((r) => r.price).filter((p) => p > 0);
+  const factLine = prices.length
+    ? `${city}目前收錄 ${total} 間民宿,房價約 NT$${Math.min(...prices).toLocaleString()} 起,最多可住 ${rooms.reduce((m, r) => Math.max(m, r.capacity || 0), 0)} 人。`
+    : "";
 
   return (
     <main className="shell" style={{ paddingTop: 100, paddingBottom: 70 }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(crumbLd) }} />
+      {listLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldScript(listLd) }} />}
       <nav className="card-eyebrow" style={{ marginBottom: 10 }}>
         <Link href="/" className="lnk">偶宿 O!</Link> · {city}
       </nav>
@@ -76,6 +94,7 @@ export default async function CityHub({ params }: { params: Promise<{ city: stri
       <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginBottom: 24 }}>
         {city}的<b>住宿</b>、<b>景點</b>、<b>餐廳</b>、<b>停車</b>與<b>行程</b>,偶宿 O! 一次幫你整理好 —— 從「想去哪裡」到「怎麼玩」。
       </p>
+      {factLine && <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginTop: -14, marginBottom: 24, fontWeight: 600 }}>{factLine}</p>}
 
       <div className="region-links" style={{ marginBottom: 24 }}>
         {SECTIONS.map((s) => (
