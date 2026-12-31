@@ -50,19 +50,19 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
             <p style={{ whiteSpace: "pre-line" }}>{settings.footer_about}</p>
           </div>
           <div className="footer-col">
-            <h4>一宿一圈</h4>
+            <h2>一宿一圈</h2>
             <Link href="/">全部民宿</Link>
             {POI_KINDS.map((k) => <Link key={k.slug} href={`/places/${k.slug}`}>{k.label}</Link>)}
             <Link href="/events">活動</Link>
             <Link href="/rentals">租車</Link>
           </div>
           <div className="footer-col">
-            <h4>行程</h4>
+            <h2>行程</h2>
             <Link href="/plan">規劃行程</Link>
             <Link href="/trips">行程分享</Link>
           </div>
           <div className="footer-col">
-            <h4>關於</h4>
+            <h2>關於</h2>
             <Link href="/about">品牌故事</Link>
             <Link href="/contact">聯絡我們</Link>
             <Link href="/apply">業者上架</Link>

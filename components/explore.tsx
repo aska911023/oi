@@ -184,7 +184,7 @@ export default function Explore({ rooms, total = 0, regions = [], categories = [
           </div>
           <div className="sort">
             <span>排序</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
+            <select aria-label="排序方式" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
               <option value="default">精選推薦</option>
               <option value="low">價格由低到高</option>
               <option value="high">價格由高到低</option>

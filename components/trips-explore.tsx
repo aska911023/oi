@@ -81,11 +81,11 @@ export default function TripsExplore({ initialTrips, initialTotal, loggedIn = fa
     <>
       <div className="trips-filter">
         <input className="admin-search" value={kw} onChange={(e) => setKw(e.target.value)} placeholder="搜尋行程名稱、地區…" />
-        <select value={dayB} onChange={(e) => setDayB(e.target.value)}>{DAY_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
-        <select value={budgetB} onChange={(e) => setBudgetB(e.target.value)}>{BUDGET_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
-        <select value={headB} onChange={(e) => setHeadB(e.target.value)}>{HEAD_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
-        <select value={transport} onChange={(e) => setTransport(e.target.value)}><option value="all">不限交通</option>{TRANSPORTS.map((t) => <option key={t}>{t}</option>)}</select>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}><option value="all">不限地區</option>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select>
+        <select aria-label="天數篩選" value={dayB} onChange={(e) => setDayB(e.target.value)}>{DAY_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
+        <select aria-label="預算篩選" value={budgetB} onChange={(e) => setBudgetB(e.target.value)}>{BUDGET_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
+        <select aria-label="人數篩選" value={headB} onChange={(e) => setHeadB(e.target.value)}>{HEAD_BUCKETS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}</select>
+        <select aria-label="交通篩選" value={transport} onChange={(e) => setTransport(e.target.value)}><option value="all">不限交通</option>{TRANSPORTS.map((t) => <option key={t}>{t}</option>)}</select>
+        <select aria-label="地區篩選" value={region} onChange={(e) => setRegion(e.target.value)}><option value="all">不限地區</option>{REGIONS.map((r) => <option key={r}>{r}</option>)}</select>
       </div>
 
       <div className="sec-head" style={{ marginTop: 28 }}><div className="st"><h2 className="serif">推薦行程</h2><span className="count">{rpcTotal} 筆</span></div></div>

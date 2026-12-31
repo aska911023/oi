@@ -84,7 +84,7 @@ export default function EventsExplore({ events }: { events: EventItem[] }) {
   return (
     <>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
-        <select value={region} onChange={(e) => setRegion(e.target.value)} style={{ padding: "7px 12px", borderRadius: 20, border: "1px solid var(--border)", background: "var(--surface,#fff)" }}>
+        <select aria-label="地區篩選" value={region} onChange={(e) => setRegion(e.target.value)} style={{ padding: "7px 12px", borderRadius: 20, border: "1px solid var(--border)", background: "var(--surface,#fff)" }}>
           <option value="all">全部地區</option>
           {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
