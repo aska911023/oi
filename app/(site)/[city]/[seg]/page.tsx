@@ -84,6 +84,22 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
     const maxP = prices.length ? Math.max(...prices) : 0;
     const maxCap = rooms.reduce((m, r) => Math.max(m, r.capacity || 0), 0);
     const wholeCount = new Set(rooms.filter((r) => r.kind === "whole").map((r) => r.stay_id)).size;
+    // 依真資料做導讀:實際類型與鄉鎮分佈(非寫死,小城市自動降級)
+    const catStays: Record<string, Set<string>> = {};
+    const townStays: Record<string, Set<string>> = {};
+    for (const r of rooms) {
+      if (r.category) (catStays[r.category] ||= new Set()).add(r.stay_id);
+      if (r.town) (townStays[r.town] ||= new Set()).add(r.stay_id);
+    }
+    const topCats = Object.entries(catStays).sort((a, b) => b[1].size - a[1].size).slice(0, 4).map(([c]) => c);
+    const topTowns = Object.entries(townStays).sort((a, b) => b[1].size - a[1].size).slice(0, 5).map(([t]) => t);
+    const catPhrase = topCats.length ? topCats.join("、") : "包棟、親子友善、海景度假與設計旅宿";
+    // 導讀段:鄉鎮分佈 + 挑選建議(有資料才組句)
+    const guideParts: string[] = [];
+    if (topTowns.length) guideParts.push(`${city}民宿主要分布在 ${topTowns.join("、")} 一帶`);
+    if (wholeCount) guideParts.push(`家庭或團體出遊,可優先看 ${wholeCount} 間包棟方案${maxCap ? `(最多可住 ${maxCap} 人)` : ""}`);
+    if (minP) guideParts.push(`想控制預算,從 NT$${minP.toLocaleString()} 起的房型入手`);
+    const guideText = guideParts.length ? `${guideParts.join(";")}。以下 ${total} 間皆可直接前往民宿官方管道訂房。` : "";
     const factLine = prices.length
       ? `房價約 NT$${minP.toLocaleString()} 起${maxP > minP ? `(至 NT$${maxP.toLocaleString()})` : ""}${maxCap ? `,最多可住 ${maxCap} 人` : ""}${wholeCount ? `,其中 ${wholeCount} 間可包棟` : ""}。`
       : "";
@@ -95,9 +111,15 @@ export default async function CitySectionPage({ params }: { params: Promise<{ ci
         {cityCrumb(city)}
         <h1 className="serif" style={{ fontSize: 30, marginBottom: 8 }}>{city}民宿推薦</h1>
         <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginBottom: 26 }}>
-          精選 {total} 間{city}民宿,涵蓋<b>包棟</b>、<b>親子友善</b>、<b>海景度假</b>與<b>設計旅宿</b>。偶宿 O! 直接帶你前往民宿官方訂房管道(官網 / LINE),不經手訂房、不收服務費。
+          精選 {total} 間{city}民宿,涵蓋<b>{catPhrase}</b>。偶宿 O! 直接帶你前往民宿官方訂房管道(官網 / LINE),不經手訂房、不收服務費。
         </p>
         {factLine && <p style={{ color: "var(--text-2)", maxWidth: 740, lineHeight: 1.7, marginTop: -16, marginBottom: 26, fontWeight: 600 }}>{factLine}</p>}
+        {guideText && (
+          <section style={{ background: "var(--surface-2,#f6f8f6)", borderRadius: 14, padding: "18px 20px", maxWidth: 740, marginBottom: 30 }}>
+            <h2 className="serif" style={{ fontSize: 18, marginBottom: 8 }}>{city}民宿怎麼挑?</h2>
+            <p style={{ color: "var(--text-2)", lineHeight: 1.8, margin: 0 }}>{guideText}</p>
+          </section>
+        )}
         {rooms.length === 0 ? (
           <div className="empty">{city}目前還沒有上架的民宿。<Link href="/" style={{ color: "var(--green)", textDecoration: "underline" }}>看看其他地區 →</Link></div>
         ) : (
