@@ -95,7 +95,7 @@ img { display: block; max-width: 100%; }
 /* ── logo ── */
 .brand { display: flex; align-items: center; gap: 11px; color: var(--green); }
 .brand .mk { width: 42px; height: 38px; flex: none; }
-.brand-logo { max-height: 42px; width: auto; display: block; }
+.brand-logo { max-height: 42px; width: auto; display: block; aspect-ratio: 590 / 152; object-fit: contain; }
 .brand .wm { line-height: 1.02; }
 .brand .wm b { font-family: var(--serif); font-size: 24px; font-weight: 900; letter-spacing: 1px; color: currentColor; }
 .brand .wm span { display: block; font-size: 10px; letter-spacing: 3px; color: var(--muted); font-weight: 600; margin-top: 2px; }
